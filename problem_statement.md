@@ -1,0 +1,7 @@
+# ID: PSWB 03
+## Title: Non-Verbal Distress Detection via Voice Pattern Analysis
+### Description:
+Instead of requiring a person to press a panic button (which is often impossible in real danger), build a tool that detects distress through voice stress patterns, breathing changes, or specific code-word phrases spoken naturally in conversation during a phone call — triggering silent alerts without obvious action.
+### Expected Solution:
+The proposed solution is a voice-based distress detection system that can identify potential emergency situations without requiring the user to press a panic button or perform an obvious action. The system continuously analyzes permitted voice input during a phone conversation for indicators such as significant changes in speech
+patterns, unusual vocal stress, breathing irregularities, prolonged silence, or predefined code-word phrases that the user has configured in advance. When multiple indicators suggest a possible distress situation, the system can discreetly trigger an alert to a pre-authorized emergency contact or designated support service without interrupting the conversation. A web-based dashboard can allow users to configure trusted contacts, code words, alert preferences, and review alert history, while the detection engine processes voice features locally where possible to protect privacy. To reduce false alarms, the system should combine multiple signals and provide configurable sensitivity levels rather than treating a single change in voice as proof of an emergency.
