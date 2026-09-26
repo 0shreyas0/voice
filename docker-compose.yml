@@ -1,0 +1,49 @@
+# Local dev data stores (Phase A: M1–M4).
+# Four independent stores: user/admin Postgres and user/admin Redis.
+# The alert queue (Redis Streams) lives on the user Redis instance.
+services:
+  pg-user:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: silentsignal
+      POSTGRES_PASSWORD: silentsignal
+      POSTGRES_DB: silentsignal_user
+    ports: ["5442:5432"]
+    volumes: [pg_user_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U silentsignal -d silentsignal_user"]
+      interval: 2s
+      retries: 30
+
+  pg-admin:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: silentsignal_admin
+      POSTGRES_PASSWORD: silentsignal_admin
+      POSTGRES_DB: silentsignal_admin
+    ports: ["5443:5432"]
+    volumes: [pg_admin_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U silentsignal_admin -d silentsignal_admin"]
+      interval: 2s
+      retries: 30
+
+  redis-user:
+    image: redis:7-alpine
+    ports: ["6389:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  redis-admin:
+    image: redis:7-alpine
+    ports: ["6390:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  pg_user_data:
+  pg_admin_data:

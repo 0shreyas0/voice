@@ -1,6 +1,6 @@
 # SilentSignal — Build Progress Tracker
 > **Live document.** All agents append to this file after completing any phase or checkpoint. Never delete existing entries.  
-> Last updated: 2026-09-26
+> Last updated: 2026-09-27 (Gemini calls trimmed, Liaison on a fast model, real-SMS check ready)
 
 ---
 
@@ -19,175 +19,176 @@
 
 | Phase | Name | Modules | Status | Agent |
 |-------|------|---------|--------|-------|
-| A | Foundations | M1–M4 | ⬜ NOT STARTED | AGENT-FOUNDATIONS |
-| B | User Backend Core | M5–M8 | ⬜ NOT STARTED | AGENT-USER-BACKEND |
-| C | Detection + Dispatch | M9–M11 | ⬜ NOT STARTED | AGENT-DETECTION |
-| D | AI Agents | M12–M15 | ⬜ NOT STARTED | AGENT-AI-LAYER |
-| E | MCP Server | M16 | ⬜ NOT STARTED | AGENT-MCP |
-| F | Admin Backend | M17–M23 | ⬜ NOT STARTED | AGENT-ADMIN-BACKEND |
-| G | Frontends | M24–M26 | ⬜ NOT STARTED | AGENT-FRONTEND |
+| A | Foundations | M1–M4 | ✅ DONE | AGENT-FOUNDATIONS |
+| B | User Backend Core | M5–M8 | ✅ DONE | AGENT-USER-BACKEND |
+| C | Detection + Dispatch | M9–M11 | 🔄 IN PROGRESS (all module files present — checkpoint pending) | AGENT-DETECTION |
+| D | AI Agents | M12–M14 | ✅ DONE | AGENT-AI-LAYER |
+| E | MCP Server | M16 | 🔄 IN PROGRESS (all module files present — checkpoint pending) | AGENT-MCP |
+| F | Admin Backend | M17–M23 | ✅ DONE | AGENT-ADMIN-BACKEND |
+| G | Frontends | M24–M26 | 🔄 IN PROGRESS (all module files present — checkpoint pending) | AGENT-FRONTEND |
 
 ---
 
 ## Phase A — Foundations (M1–M4)
 
-**Status:** ⬜ NOT STARTED
+**Status:** ✅ DONE
 **Agent:** AGENT-FOUNDATIONS
 
 ### Sub-steps
-- [ ] A.1 — Write `user_backend/db/schema.sql` and run against dev Postgres (M1)
-- [ ] A.2 — Run seed script: insert test user, test contact, safety_config row; verify via SELECT (M1)
-- [ ] A.3 — Write `admin_backend/db/admin_schema.sql` and run against separate Postgres (M2)
-- [ ] A.4 — Seed super_admin, admin, operator accounts with hashed passwords (M2)
-- [ ] A.5 — Stand up Redis (user backend); smoke-test SET/GET/TTL (M3)
-- [ ] A.6 — Stand up Redis (admin backend, separate namespace); same smoke-test (M4)
+- [x] A.1 — Write `user_backend/db/schema.sql` and run against dev Postgres (M1)
+- [x] A.2 — Run seed script: insert test user, test contact, safety_config row; verify via SELECT (M1)
+- [x] A.3 — Write `admin_backend/db/admin_schema.sql` and run against separate Postgres (M2)
+- [x] A.4 — Seed super_admin, admin, operator accounts with hashed passwords (M2)
+- [x] A.5 — Stand up Redis (user backend); smoke-test SET/GET/TTL (M3)
+- [x] A.6 — Stand up Redis (admin backend, separate namespace); same smoke-test (M4)
 
 ### Checkpoint
 > All four data stores reachable independently, no application code yet.
 
-**Result:** —  
-**Notes:** —
+**Result:** ✅ PASS (2026-09-26) — `scripts/verify_stores.py`: 12/12 checks (both Postgres reachable with all tables and no cross-side tables; both Redis SET/GET EX 30 + expiry; instances separate).  
+**Notes:** Stores run via `docker-compose.yml` (pg-user :5442, pg-admin :5443, redis-user :6389 — also hosts the alert queue stream, redis-admin :6390). Seeds: `python -m user_backend.db.seed`, `python -m admin_backend.db.seed` (idempotent; admin passwords bcrypt). Schema deviations from §3.1/§3.2 are listed at the top of each schema file: `trusted_contacts` role CHECK + UNIQUE(user_id, phone); `alert_events.resolution_method`; `alert_dispatches.contact_id` nullable ON DELETE SET NULL; `sessions.scope` (read-only tokens at DB level — always `full` since the 2026-09-27 scope cut); `admin_alert_records.resolution/resolved_at/is_test` (needed by analytics rollup). Interfaces for parallel phases pinned in `CONTRACTS.md`.
 
 ---
 
 ## Phase B — User Backend Core (M5–M8)
 
-**Status:** ⬜ NOT STARTED
+**Status:** ✅ DONE
 **Agent:** AGENT-USER-BACKEND  
 **Depends on:** Phase A ✅
 
 ### Sub-steps
-- [ ] B.1 — Implement POST /api/auth/signup, POST /api/auth/login with tests (M5)
-- [ ] B.2 — Implement auth middleware; test no-token → 401, bad-token → 401 (M5)
-- [ ] B.3 — Implement GET/POST /api/contacts, DELETE /api/contacts/{id}; test ownership scoping (M6)
-- [ ] B.4 — Implement `collision_check(codeword, cancelword) -> (bool, reason)` as pure function with full unit tests (M7)
-- [ ] B.5 — Wire collision-check into PUT /api/config/codeword and /cancelword; test 4xx on collision (M7)
-- [ ] B.6 — Implement PUT /api/config/sensitivity (M6)
-- [ ] B.7 — Implement POST/GET /api/alerts, GET /api/alerts/{id}, pagination; test with fixture rows (M8)
+- [x] B.1 — Implement POST /api/auth/signup, POST /api/auth/login with tests (M5)
+- [x] B.2 — Implement auth middleware; test no-token → 401, bad-token → 401 (M5)
+- [x] B.3 — Implement GET/POST /api/contacts, DELETE /api/contacts/{id}; test ownership scoping (M6)
+- [x] B.4 — Implement `collision_check(codeword, cancelword) -> (bool, reason)` as pure function with full unit tests (M7)
+- [x] B.5 — Wire collision-check into PUT /api/config/codeword and /cancelword; test 4xx on collision (M7)
+- [x] B.6 — Implement PUT /api/config/sensitivity (M6)
+- [x] B.7 — Implement POST/GET /api/alerts, GET /api/alerts/{id}, pagination; test with fixture rows (M8)
 
 ### Checkpoint
 > Full auth → contacts → config → alerts flow via script, no manual DB edits.
 
-**Result:** —  
-**Notes:** —
+**Result:** ✅ PASS (2026-09-26) — `scripts/checkpoint_phase_b.py` 34/34 steps against a live server (re-run independently by orchestrator); `pytest tests/user_backend` 107 passed.  
+**Notes:** Adds GAP-FILL endpoints from `CONTRACTS.md` (`/api/auth/readonly-token`, `/api/internal/*`). Collision check rejects the §12 demo pair ("ready" ≈ "right") and accepts distinct pairs; codeword/cancelword saves lock the config row so concurrent saves can't create a colliding pair. Read-scope tokens get 403 on any non-GET _(read-only token endpoint and check removed 2026-09-27 with the Session Companion; checkpoint is now 32 steps)_. All user-side SQL lives in `user_backend/repo.py`.
 
 ---
 
 ## Phase C — Detection + Dispatch (M9–M11)
 
-**Status:** ⬜ NOT STARTED
+**Status:** 🔄 IN PROGRESS (all module files present — checkpoint pending)
 **Agent:** AGENT-DETECTION  
 **Depends on:** Phase B ✅
 
 ### Sub-steps
-- [ ] C.1 — Implement `fuse(signals, sensitivity_level) -> {trigger, confidence_breakdown}` as pure function (M9)
-- [ ] C.2 — Write `fixtures/fusion_engine_cases.json` (≥10 cases); all fixtures pass (M9)
-- [ ] C.3 — Wire calling layer: trigger=true → write alert_events row → cancel-window countdown → dispatch (M9)
-- [ ] C.4 — Implement `send_sms`, `send_push` returning normalized `{status, provider_id, error}` (M10)
+- [x] C.1 — Implement `fuse(signals, sensitivity_level) -> {trigger, confidence_breakdown}` as pure function (M9)
+- [x] C.2 — Write `fixtures/fusion_engine_cases.json` (≥10 cases); all fixtures pass (M9)
+- [x] C.3 — Wire calling layer: trigger=true → write alert_events row → cancel-window countdown → dispatch (M9)
+- [x] C.4 — Implement `send_sms`, `send_push` returning normalized `{status, provider_id, error}` (M10) _(send_push removed 2026-09-27 — user decision)_
 - [ ] C.5 — Test send_sms against Twilio sandbox; confirm real SMS on test phone (M10)
-- [ ] C.6 — Implement alert-queue producer: publish `{alert_event_id, user_id, triggered_at, confidence_breakdown, location}` (M11)
-- [ ] C.7 — Write throwaway consumer script; verify queue message appears (M11)
+- [x] C.6 — Implement alert-queue producer: publish `{alert_event_id, user_id, triggered_at, confidence_breakdown, location}` (M11)
+- [x] C.7 — Write throwaway consumer script; verify queue message appears (M11)
 
 ### Checkpoint
 > Fixture alert end-to-end: fusion trigger → row written → countdown → SMS sent → queue message observed.
 
-**Result:** —  
-**Notes:** —
+**Result:** ⚠️ PASS except real SMS (2026-09-26) — `scripts/checkpoint_phase_c.py`: fusion trigger → alert row → cancel window → fallback dispatch row per contact → `triggered`/`resolved` queue messages observed → **server hard-killed mid-countdown, restarted, recovered alert still dispatched**. SMS ran **dry-run** (`delivery_status=unknown`) because no Twilio credentials exist, so "SMS actually sent" is unproven (see Blockers). `pytest tests/user_backend tests/detection` 285 passed / 1 skipped (live Twilio). Also re-run with both admin stores stopped: still PASS.  
+**Notes:** Fusion (pure, AST-checked no I/O): codeword forces trigger; else ≥2 indicators (stress ≥0.6, breathing ≥0.6, silence ≥10s) AND weighted score ≥ threshold (low 0.75 / medium 0.6 / high 0.45); 17 fixtures. Server-side `audio_features` derives stress/breathing/trailing-silence from the phone's dB envelope (locked hybrid decision). Calling layer: Liaison attempted first under a 10s deadline, then **every contact still lacking a dispatch row gets the fallback template**; exactly-once dispatch via Redis claim; pending alerts re-armed on startup (`ALERT_RECOVERY_ON_STARTUP`). Queue publishing is off the dispatch path and ordered per alert. `confirmed` during the countdown dispatches immediately.
 
 ---
 
 ## Phase D — AI Agents (M12–M15)
 
-**Status:** ⬜ NOT STARTED
+**Status:** ✅ DONE
 **Agent:** AGENT-AI-LAYER  
 **Depends on:** Phase C ✅
 
 ### Sub-steps
-- [ ] D.1 — Build `agents/shared_tool_loop.py`: `run_agent(system_prompt, tools, tool_dispatch_fn, messages) -> str` (M12)
-- [ ] D.2 — Build Onboarding Agent; test: good pair saves, colliding pair warns using real collision_check service (M12)
-- [ ] D.3 — Build `render_fallback(user_name, timestamp, location_link) -> str` standalone function with unit test (M13)
-- [ ] D.4 — Build Liaison Agent: fallback-first → LLM-second with 3s timeout + field-presence validator (M13)
-- [ ] D.5 — Test Liaison Agent: forcibly break LLM call → fallback SMS sends, `used_fallback_template=true` logged (M13)
-- [ ] D.6 — Test Liaison Agent: happy path → LLM succeeds → role-tailored message → `used_fallback_template=false` (M13)
-- [ ] D.7 — Build Incident Review Agent as single completion call; test against §5.4 example in MASTER_PROMPT.md (M14)
-- [ ] D.8 — Build Session Companion Agent with backend-scoped read-only token; test: write call → 403 from backend (M15)
+- [x] D.1 — Build `agents/shared_tool_loop.py`: `run_agent(system_prompt, tools, tool_dispatch_fn, messages) -> str` (M12)
+- [x] D.2 — Build Onboarding Agent; test: good pair saves, colliding pair warns using real collision_check service (M12)
+- [x] D.3 — Build `render_fallback(user_name, timestamp, location_link) -> str` standalone function with unit test (M13)
+- [x] D.4 — Build Liaison Agent: fallback-first → LLM-second with 3s timeout + field-presence validator (M13)
+- [x] D.5 — Test Liaison Agent: forcibly break LLM call → fallback SMS sends, `used_fallback_template=true` logged (M13)
+- [x] D.6 — Test Liaison Agent: happy path → LLM succeeds → role-tailored message → `used_fallback_template=false` (M13)
+- [x] D.7 — Build Incident Review Agent as single completion call; test against §5.4 example in MASTER_PROMPT.md (M14)
+- [x] D.8 — Build Session Companion Agent with backend-scoped read-only token; test: write call → 403 from backend (M15) _(removed 2026-09-27 — user decision: not demonstrable)_
 
 ### Checkpoint
 > Each agent exercisable independently via a script, without the other three running.
 
-**Result:** —  
-**Notes:** —
+**Result:** ⚠️ PASS without LLM (2026-09-26) — `pytest tests/agents` against a live backend: 59 passed, 11 skipped (all need `GEMINI_API_KEY`). Verified: tool loop; onboarding surfaces the real collision-check 400; Liaison fallback-first with forcibly broken LLM (raising client, real SDK 401, hung call cut at 3s, late output ignored) → `used_fallback_template=true` rows; Companion read-only token → 403 on writes; review summary written via internal API. Each agent has a standalone CLI. **Unverified until a key is set:** live onboarding conversations (D.2), Liaison LLM happy path (D.6), Incident Review output vs §5.4 (D.7).  
+**Update (2026-09-27):** ✅ PASS with live Gemini (`pytest -m live`). Passed against the real API: tool-loop echo, Onboarding valid pair saves + colliding pair ("is dinner ready" / "not right now") warns, Incident Review summary (1–3 sentences) on `gemini-3.8-flash`; Liaison role-tailored happy path (`used_fallback_template=false`) on `gemini-3.5-flash-lite`. On `gemini-3.8-flash` the Liaison happy path has so far only met provider-side errors (free-tier 429 quota, 503 overload) — and each time the fallback template went out, as designed. Non-live: `pytest tests/agents -m "not live"` 53 passed against a live backend. Fixes from live runs: Gemini rejects request deadlines under 10s (HTTP timeout floored at 10s; the 3s cutoff stays in `run_liaison`); Review agent keeps a reference to its client. The Session Companion (D.8 / M15) was removed on 2026-09-27, so the phase now covers three agents. _Later on 2026-09-27:_ the Liaison makes a single call on its own fast model (`GEMINI_LIAISON_MODEL`, `gemini-3.5-flash-lite`, measured 1.6s) and produced LLM-written, role-tailored messages (`used_fallback_template=false`) in the full running system (`e2e_full_flow.py --with-llm`), so the `gemini-3.8-flash` caveat above no longer applies to it.  
+**Notes:** Liaison: fallback rendered and held before any LLM call; LLM drafts validated for name/timestamp/location link; circuit breaker opens after 3 consecutive failures (60s cooldown, per process). Agents service (`agents/server.py`, :8002) exposes onboarding chat for the mobile app _(companion endpoint removed 2026-09-27)_. Agents reach the backend only over REST.
 
 ---
 
 ## Phase E — MCP Server (M16)
 
-**Status:** ⬜ NOT STARTED
+**Status:** 🔄 IN PROGRESS (all module files present — checkpoint pending)
 **Agent:** AGENT-MCP  
 **Depends on:** Phase D ✅
 
 ### Sub-steps
-- [ ] E.1 — Scaffold `mcp_server/mcp_server.py` with exactly §6.1 tool schemas (no more, no less)
-- [ ] E.2 — Implement each tool delegating to User Backend REST endpoints; no new business logic
-- [ ] E.3 — Hard-code trigger_test_alert template; test: custom message arg passed → rejected
+- [x] E.1 — Scaffold `mcp_server/mcp_server.py` with exactly §6.1 tool schemas (no more, no less)
+- [x] E.2 — Implement each tool delegating to User Backend REST endpoints; no new business logic
+- [x] E.3 — Hard-code trigger_test_alert template; test: custom message arg passed → rejected
 - [ ] E.4 — Test locally with stdio transport + Claude Desktop MCP config
-- [ ] E.5 — Add OAuth gating; test: two OAuth sessions cannot see each other's alert history
+- [x] E.5 — Add OAuth gating; test: two OAuth sessions cannot see each other's alert history
 
 ### Checkpoint
 > In Claude Desktop, "what was my last alert about?" and "add my roommate as a backup contact" both work end-to-end.
 
-**Result:** —  
-**Notes:** —
+**Result:** ⚠️ PASS via real stdio MCP client (2026-09-26) — `pytest tests/mcp_server` 43 passed incl. live backend: "what was my last alert about?" (`explain_last_alert`) and "add my roommate as a backup contact" (`add_trusted_contact`) end-to-end through the real stdio process; two users' sessions isolated; `trigger_test_alert` body is exactly `{contact_id}`. The same check inside the Claude Desktop GUI (E.4) needs a human.  
+**Notes:** Tool list verified identical to the §6.1 JSON parsed from MASTER_PROMPT.md. §6.3's `confirm: true` not added (would break the exact-§6.1 requirement). E.5 implemented as credential→scoped-session exchange at startup (OAuth isn't applicable to stdio; hosted OAuth is the later upgrade).
 
 ---
 
 ## Phase F — Admin Backend (M17–M23)
 
-**Status:** ⬜ NOT STARTED
+**Status:** ✅ DONE
 **Agent:** AGENT-ADMIN-BACKEND  
 **Depends on:** Phase C ✅ (queue must be running)
 
 ### Sub-steps
-- [ ] F.1 — Implement admin auth + RBAC middleware; test: operator token hits super_admin route → 403 (M17)
-- [ ] F.2 — Implement alert-queue consumer; test: fixture message appears in admin DB within seconds (M18)
-- [ ] F.3 — Implement Alert Management Service (acknowledge, status-update); test: status transitions + role gates (M19)
-- [ ] F.4 — Implement `route(alert_record, routing_rules) -> action` as pure function; write `fixtures/routing_engine_cases.json` (M20)
-- [ ] F.5 — Wire Routing Engine into consumer; test fixture cases (M20)
-- [ ] F.6 — Implement Analytics Engine as scheduled rollup job; test: seed data → rollup → verify row (M21)
-- [ ] F.7 — Implement `record_audit()` called from every write path; test: every mutating endpoint → one audit row (M22)
-- [ ] F.8 — Implement health endpoints per dependency; test: stop Redis → /health/redis flips unhealthy (M23)
+- [x] F.1 — Implement admin auth + RBAC middleware; test: operator token hits super_admin route → 403 (M17)
+- [x] F.2 — Implement alert-queue consumer; test: fixture message appears in admin DB within seconds (M18)
+- [x] F.3 — Implement Alert Management Service (acknowledge, status-update); test: status transitions + role gates (M19)
+- [x] F.4 — Implement `route(alert_record, routing_rules) -> action` as pure function; write `fixtures/routing_engine_cases.json` (M20)
+- [x] F.5 — Wire Routing Engine into consumer; test fixture cases (M20)
+- [x] F.6 — Implement Analytics Engine as scheduled rollup job; test: seed data → rollup → verify row (M21)
+- [x] F.7 — Implement `record_audit()` called from every write path; test: every mutating endpoint → one audit row (M22)
+- [x] F.8 — Implement health endpoints per dependency; test: stop Redis → /health/redis flips unhealthy (M23)
 
 ### Checkpoint
 > Fixture alert: user queue → admin DB → routed → acknowledged → audit row → analytics rollup.
 
-**Result:** —  
-**Notes:** —
+**Result:** ✅ PASS (2026-09-26) — `scripts/checkpoint_phase_f.py` 9/9 (fixture message → admin record + XACK → redelivery no duplicate → auto-assigned → operator acknowledges via API → 3 audit rows → rollup reflects it); `pytest tests/admin_backend` 118 passed. Both re-run independently by orchestrator.  
+**Notes:** Routing rules evaluate by ascending priority; config shapes documented in `routing_engine.py`. Escalation only changes status + audits — it never calls the emergency webhook (R4). Audit exactly-once test enumerates every mutating route from OpenAPI. F.8 automated test simulates the outage with a dead port; the real container-stop check is done in the final integration pass. `admin_alert_records` has no FK or import into the user side.
 
 ---
 
 ## Phase G — Frontends (M24–M26)
 
-**Status:** ⬜ NOT STARTED
+**Status:** 🔄 IN PROGRESS (all module files present — checkpoint pending)
 **Agent:** AGENT-FRONTEND  
 **Depends on:** Phases B ✅ C ✅ F ✅
 
 ### Sub-steps
-- [ ] G.1 — User Web App: signup/login screen (M24)
-- [ ] G.2 — User Web App: contacts management (M24)
-- [ ] G.3 — User Web App: codeword/cancelword setup, surface API collision errors (M24)
-- [ ] G.4 — User Web App: sensitivity setting + alert history list + detail view (M24)
-- [ ] G.5 — Admin Web App: operator login + dashboard (active alerts) (M25)
-- [ ] G.6 — Admin Web App: alert detail + acknowledge action (M25)
-- [ ] G.7 — Admin Web App: analytics view + audit log viewer (M25)
-- [ ] G.8 — Mobile App: onboarding flow + protected-session screen (M26)
-- [ ] G.9 — Mobile App: background detection loop + trigger/cancel/confirm UI (M26)
-- [ ] G.10 — Mobile App: emergency dispatch (calls Phase C trigger path) (M26)
+- [x] G.1 — User Web App: signup/login screen (M24)
+- [x] G.2 — User Web App: contacts management (M24)
+- [x] G.3 — User Web App: codeword/cancelword setup, surface API collision errors (M24)
+- [x] G.4 — User Web App: sensitivity setting + alert history list + detail view (M24)
+- [x] G.5 — Admin Web App: operator login + dashboard (active alerts) (M25)
+- [x] G.6 — Admin Web App: alert detail + acknowledge action (M25)
+- [x] G.7 — Admin Web App: analytics view + audit log viewer (M25)
+- [x] G.8 — Mobile App: onboarding flow + protected-session screen (M26)
+- [x] G.9 — Mobile App: background detection loop + trigger/cancel/confirm UI (M26)
+- [x] G.10 — Mobile App: emergency dispatch (calls Phase C trigger path) (M26)
 
 ### Checkpoint
 > No-codebase-knowledge person can: signup → configure → simulate trigger → see SMS → see in admin → see in history. UIs only.
 
-**Result:** —  
-**Notes:** —
+**Result:** ⚠️ Automated equivalent PASS (2026-09-26) — web-user 29/29 and web-admin 34/34 scripted headless-Chrome checks against live backends; mobile web UI driven in headless Chrome plus `npm run smoke` 5/5 live scenarios and `npm test` 17/17; both web builds and mobile typecheck/web export clean. Cross-service `scripts/e2e_full_flow.py` PASS (signup → configure → trigger → dispatch → admin record → routed → acknowledged → audit → resolution → analytics → history). The checkpoint as written (a person with no codebase knowledge, UIs only, real SMS) still needs a human and Twilio credentials.  
+**Notes:** Mobile runs detection during an in-app protected session (third-party apps cannot capture call audio); mock-fixture mode, native mic metering (expo-audio), and browser mic + Web Speech transcripts. _("Ask the companion" box removed 2026-09-27.)_ No client-side collision logic anywhere — API `detail` shown verbatim.
 
 ---
 
@@ -195,7 +196,10 @@
 
 > Any agent that cannot proceed appends here. Format: `[DATE] [AGENT] [MODULE] — description`.
 
-*None yet.*
+- [2026-09-26] [AGENT-DETECTION] [M10] — Real SMS delivery unverified (C.5/TODO C.6, Phase C + G checkpoints): no Twilio credentials, so `send_sms` runs dry-run. Unblock: set `TWILIO_ACCOUNT_SID/AUTH_TOKEN/FROM_NUMBER`, then `TEST_SMS_TO=+1… pytest -m live` and `scripts/checkpoint_phase_c.py`. **Update 2026-09-27:** Twilio credentials are in `.env`; SMS stays dry-run until `SMS_DRY_RUN=false` and `TEST_SMS_TO=<your Twilio-verified number>` are set. The checkpoint now texts only `TEST_SMS_TO`, and every test/script number is in the fictional 555-0100..0199 range.
+- [2026-09-26] [AGENT-AI-LAYER] [M12–M14] — Live LLM behaviour unverified (onboarding conversations, Liaison role-tailored messages, Incident Review vs §5.4): no `GEMINI_API_KEY`; 11 `@live` tests skip. Unblock: set the key, run `pytest -m live`, then the §12 demo script. **✅ RESOLVED 2026-09-27** — key set; every agent's live test has passed (see Phase D update). Free tier limits: 20 requests/day and 5/minute per model.
+- [2026-09-26] [AGENT-MCP] [M16] — E.4 needs a human to connect Claude Desktop (`mcp_server/claude_desktop_config.example.json`) and try the two checkpoint phrases.
+- [2026-09-26] [AGENT-FRONTEND] [M24–M26] — Phase G checkpoint needs a human walkthrough using only the UIs.
 
 ---
 
@@ -203,11 +207,13 @@
 
 | # | Area | Status | Decision |
 |---|------|--------|----------|
-| 1 | Push provider | ✅ LOCKED | FCM / Expo Push Notifications |
+| 1 | Push provider | ❎ REMOVED (2026-09-27) | Was FCM / Expo Push; no device registration existed, so alerts are SMS-only |
 | 2 | Codeword storage | ✅ LOCKED | Plaintext (1-day hackathon velocity) |
 | 3 | MCP transport | ✅ LOCKED | stdio (demo-ready) |
 | 4 | Fusion engine & audio | ✅ LOCKED | **Hybrid**: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI |
 | 5 | Message queue | ✅ LOCKED | Redis Streams (already provisioned) |
+| 6 | LLM provider | ✅ LOCKED (2026-09-26, user decision) | **Google Gemini** via `google-genai` — `gemini-3.8-flash` for all agents; replaces the Anthropic API named in MASTER_PROMPT §5 / CLAUDE.md tech stack. System prompts, tool schemas, fallback-first Liaison and all guardrails unchanged. |
+| 7 | Scope cut | ✅ LOCKED (2026-09-27, user decision) | Removed features that could not be demonstrated: push notifications, Liaison contact-reply follow-up (`escalate_to_next_contact` / `log_contact_reply`), Session Companion + read-only token endpoint, unused config (`MCP_OAUTH_*`, `EMERGENCY_SERVICES_WEBHOOK_URL`, `FCM_SERVER_KEY`, `GEMINI_COMPANION_MODEL`). MCP server kept. See `CONTRACTS.md` → Removed features. |
 
 > 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:35: Refreshed Phase Overview table
 
@@ -220,3 +226,72 @@
 > 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:44: Refreshed Phase Overview table
 
 > 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:46: Refreshed Phase Overview table
+
+---
+
+## Safety Guardrail Checklist (MASTER_PROMPT §9) — evidence
+
+| # | Guardrail | Evidence |
+|---|---|---|
+| 1 | Fusion trigger has no LLM code path | `tests/detection/test_fusion_engine.py` AST purity check (imports only `math`); trigger path in `alert_trigger.py` calls `fuse()` only |
+| 2 | Liaison fallback fires when LLM forcibly fails | `tests/agents/test_liaison_agent.py` (raising client, Gemini bad-key `ClientError` via mocked transport, 403, 3s hang) + live-DB integration test; also observed live on 2026-09-27 when Gemini returned 503/429 — the template still went out |
+| 3 | `trigger_test_alert` hard-coded, not overridable | `tests/mcp_server` (body is exactly `{contact_id}`) + backend 422 on extra `message` field (`tests/detection/test_dispatch_routes.py`) |
+| 4 | ~~Companion token has no write scope~~ | N/A — Session Companion and read-only tokens removed 2026-09-27 (was: read-only token → 403 on writes) |
+| 5 | MCP has no trigger/dispatch tool beyond test alert | `tests/mcp_server/test_mcp_tools.py` guardrail tests |
+| 6 | `list_trusted_contacts` omits phones | MCP always sends `redact_phone=true`; live test confirms full number absent |
+| 7 | One write path for agents/MCP/web | All user-side SQL in `user_backend/repo.py`; agents and MCP use REST only (no DB imports) |
+| 8 | Admin outage doesn't stop live alerts | Phase C checkpoint re-run with admin Postgres + Redis containers stopped: PASS (2026-09-26) |
+| 9 | Queue redelivery creates no duplicate | `tests/admin_backend/test_queue_consumer.py` + checkpoint F step 3 |
+| 10 | Every mutating admin action → exactly one audit row | `tests/admin_backend/test_audit.py` (enumerates mutating routes from OpenAPI) |
+
+Also verified: F.8 real outage — stopping the admin Redis container flips `/health/redis` to unhealthy within 6s and back on restart.
+
+## Orchestration Log (2026-09-26)
+
+- Built by an orchestrator plus parallel role agents (user-backend, detection, admin-backend, ai-layer, mcp, web frontend, mobile) against `CONTRACTS.md`; every agent's results were re-run independently before being recorded here.
+- Full Python suite: `pytest -q` → 497 passed, 22 skipped (11 need an LLM key, 1 needs Twilio, 10 agent-integration tests need a backend on :8030 — they pass when one is running: 59 passed / 11 skipped).
+- GAP-FILLs (spec had no entry point): `/api/detection/*`, `/api/alerts/{id}/resolve|dispatch`, `/api/test-alert` behaviour, `/api/auth/readonly-token`, `/api/internal/*`, agents service `:8002`, `GET /admin/operators`, server-side `audio_features`, startup recovery of pending alerts.
+- Schema deviations are listed at the top of each schema file (see Phase A notes).
+- Local-only: Docker Hub pulls fail on this machine's credential helper, so Redis runs from a locally built image via gitignored `docker-compose.override.yml`.
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 23:15: Refreshed Phase Overview table
+
+## Scope cut (2026-09-27)
+
+- User decision: remove everything that can't be shown working. Removed push notifications, the Liaison's contact-reply follow-up tools, the Session Companion (and `/api/auth/readonly-token`, which only it used), and unused config. Safety-checklist item 4 (Companion token scope) no longer applies.
+- Liaison now has the single `send_sms` tool; fallback-first, 3s deadline, validator, circuit breaker and one-dispatch-per-contact unchanged.
+- Gemini fixes from live testing: request timeout floored at the API's 10s minimum (the Liaison's 3s cutoff is enforced in code); Review agent keeps a reference to its client. Live tests report Gemini 429/503 as skipped (provider-side), not failed.
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-27 00:16: Refreshed Phase Overview table
+
+## Status (2026-09-27)
+
+| Check | Result |
+|---|---|
+| `pytest -m "not live"` (backend on :8030 for agent integration) | 495 passed, 0 failed _(486 before the call-reduction tests)_ |
+| `pytest -m live` | 10 tests: 9 Gemini (pass when quota allows; 429/503 reported as skipped — Liaison happy path ✅ on its fast model), 1 Twilio (skipped until `SMS_DRY_RUN=false` + `TEST_SMS_TO`) |
+| `scripts/checkpoint_phase_b.py` | 32/32 PASS |
+| `scripts/checkpoint_phase_c.py` | PASS (SMS dry-run; restart recovery verified; real-SMS mode texts only `TEST_SMS_TO`) |
+| `scripts/checkpoint_phase_f.py` | 9/9 PASS |
+| `scripts/e2e_full_flow.py` | PASS (runs without Gemini by default). `--with-llm`: Liaison LLM messages ✅; Review summary hit the `gemini-3.8-flash` daily quota (429) |
+| web-user / web-admin builds, mobile `tsc` + tests + web export | PASS (mobile 17/17) |
+
+Still open: real SMS (set `SMS_DRY_RUN=false` + `TEST_SMS_TO`), Claude Desktop check (E.4), human UI walkthrough (G checkpoint), final clean demo run (DEMO.3). For demo day: enable Gemini billing or set `GEMINI_MODEL=gemini-3.5-flash-lite` (free tier: 20 requests/day, 5/minute per model).
+Local run helper: `scripts/start_all.ps1` starts every service in its own window.
+
+## Gemini call reduction + demo dry run (2026-09-27)
+
+User decision: keep all three agents, remove only redundant/avoidable Gemini calls.
+
+| Flow | Calls before | Calls after |
+|---|---|---|
+| Liaison, per alert | 2 (drafts + an unused reply turn) | **1** — single call with forced `send_sms` function calls, one per contact; 0 when circuit open / no key / nobody left to notify |
+| Onboarding, message whose saves succeed | 2 | **1** — deterministic confirmation + "Still to set up: …" line; 2 only when a save is rejected and the model must explain |
+| Incident Review, test alert | 1 | **0** |
+| Detection, countdown, SMS | 0 | 0 |
+
+- Liaison moved to its own fast model (`GEMINI_LIAISON_MODEL`, default `gemini-3.5-flash-lite`): measured **1.6s** for one call producing valid, role-tailored drafts for both contacts, inside the 3s deadline. `gemini-3.8-flash` never answered inside 3s in any run (quota 429 / overload 503), so every alert fell back to the template. It also moves Liaison calls onto a separate free-tier quota.
+- Test phone numbers now use the fictional NANP range 555-0100..0199; `scripts/checkpoint_phase_c.py` texts only `TEST_SMS_TO` when real SMS is on; `scripts/e2e_full_flow.py` always runs SMS dry-run. No script can text a stranger.
+- **Demo dry run (DEMO.1, API level):** step 1 collision warning ✅ (backend reason + live Onboarding warning); steps 2–5 via `e2e_full_flow.py --with-llm` ✅ trigger → silent countdown → **LLM-written, role-tailored messages (`used_fallback_template=false`)** → admin record, routing, acknowledge, audit → analytics; step 6 MCP ✅ (`tests/mcp_server` live, real stdio process). Failures noted: Review summary and Onboarding hit `gemini-3.8-flash` free-tier quota (429) / overload (503) — both passed live earlier; Liaison missed its deadline on `gemini-3.8-flash` — fixed (DEMO.2) with the fast model. For demo day: enable billing or set `GEMINI_MODEL=gemini-3.5-flash-lite`.
+- Tests: `pytest -m "not live"` 495 passed (with a backend on :8030). Live: Liaison happy path ✅ on the fast model.
+

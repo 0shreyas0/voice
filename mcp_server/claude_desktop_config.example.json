@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "silentsignal": {
+      "command": "C:\\Users\\aryab\\Downloads\\voice\\voice\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "mcp_server.mcp_server"],
+      "env": {
+        "PYTHONPATH": "C:\\Users\\aryab\\Downloads\\voice\\voice",
+        "USER_BACKEND_URL": "http://127.0.0.1:8000",
+        "SILENTSIGNAL_EMAIL": "demo@silentsignal.dev",
+        "SILENTSIGNAL_PASSWORD": "demo-password-123"
+      }
+    }
+  }
+}

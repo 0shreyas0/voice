@@ -40,9 +40,9 @@ Detects distress through voice stress patterns, breathing changes, prolonged sil
 | Cache | Redis (two instances: user + admin) |
 | Queue | Redis Streams (or RabbitMQ/SQS — see Open Question OQ-5) |
 | SMS | Twilio |
-| Push | FCM or OneSignal (see Open Question OQ-1) |
-| AI Agents | Anthropic API, plain tool_use loop (no LangGraph/CrewAI) |
-| Agent Model | Claude Sonnet (all agents); Haiku for Session Companion if latency matters |
+| Push | Not used — alerts are SMS-only (push removed 2026-09-27) |
+| AI Agents | Google Gemini API (`google-genai`), plain manual function-calling loop (no LangGraph/CrewAI) |
+| Agent Model | `gemini-3.8-flash` (all agents, `GEMINI_MODEL`) |
 | MCP | Python `mcp` package, stdio transport (upgrade to hosted later) |
 
 ---
@@ -54,7 +54,7 @@ silentsignal/
 ├── user_backend/
 │   ├── main.py
 │   ├── routes/           # auth, contacts, config, alerts, status
-│   ├── services/         # collision_check, fusion_engine, sms_dispatch, push_dispatch, alert_queue_producer
+│   ├── services/         # collision_check, fusion_engine, sms_dispatch, alert_queue_producer
 │   └── db/schema.sql
 ├── admin_backend/
 │   ├── main.py
@@ -64,7 +64,6 @@ silentsignal/
 ├── agents/
 │   ├── shared_tool_loop.py
 │   ├── onboarding_agent.py
-│   ├── companion_agent.py
 │   ├── liaison_agent.py
 │   └── review_agent.py
 ├── mcp_server/mcp_server.py
@@ -94,7 +93,7 @@ These must remain pure — zero DB calls, zero network calls, zero side effects:
 | Decision Area | Locked Resolution |
 |---|---|
 | **Detection Engine & Audio** | **Hybrid**: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI |
-| **Push Provider** | FCM / Expo Push Notifications |
+| **Push Provider** | Removed 2026-09-27 — alerts are SMS-only |
 | **Message Queue** | Redis Streams |
 | **Codeword Storage** | Plaintext (hackathon velocity) |
 | **MCP Transport** | stdio (demo-ready) |

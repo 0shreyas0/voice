@@ -44,12 +44,12 @@ MODULE_SIGNALS: dict[str, list[str]] = {
     "M7":  ["user_backend/services/collision_check.py"],
     "M8":  ["user_backend/routes/alerts.py", "user_backend/routes/status.py"],
     "M9":  ["user_backend/services/fusion_engine.py", "fixtures/fusion_engine_cases.json"],
-    "M10": ["user_backend/services/sms_dispatch.py", "user_backend/services/push_dispatch.py"],
+    "M10": ["user_backend/services/sms_dispatch.py"],  # push removed 2026-09-27 (user decision)
     "M11": ["user_backend/services/alert_queue_producer.py"],
     "M12": ["agents/onboarding_agent.py", "agents/shared_tool_loop.py"],
     "M13": ["agents/liaison_agent.py"],
     "M14": ["agents/review_agent.py"],
-    "M15": ["agents/companion_agent.py"],
+    # M15 Session Companion removed 2026-09-27 (user decision)
     "M16": ["mcp_server/mcp_server.py"],
     "M17": ["admin_backend/routes/auth.py", "admin_backend/services/rbac.py"],
     "M18": ["admin_backend/services/alert_queue_consumer.py"],
@@ -67,7 +67,7 @@ PHASE_MODULES: dict[str, list[str]] = {
     "A": ["M1", "M2", "M3", "M4"],
     "B": ["M5", "M6", "M7", "M8"],
     "C": ["M9", "M10", "M11"],
-    "D": ["M12", "M13", "M14", "M15"],
+    "D": ["M12", "M13", "M14"],
     "E": ["M16"],
     "F": ["M17", "M18", "M19", "M20", "M21", "M22", "M23"],
     "G": ["M24", "M25", "M26"],
@@ -117,19 +117,20 @@ def write_file(path: Path, content: str) -> None:
 # Never un-checks an item that was manually checked.
 # ─────────────────────────────────────────────────────────────────────────────
 
+# Keys follow TODO.md numbering. Items that need live/manual verification
+# (C.6 real SMS, D.2/D.5/D.6 real LLM, E.4 Claude Desktop, E.5 OAuth sessions)
+# are deliberately absent: file presence can't prove them.
 TODO_MODULE_MAP: dict[str, str] = {
     "A.1": "M1", "A.2": "M1",
     "A.3": "M2", "A.4": "M2",
     "B.1": "M5", "B.2": "M5", "B.3": "M5",
-    "B.4": "M6", "B.5": "M6", "B.6": "M6", "B.7": "M6", "B.8": "M8", "B.9": "M8",
+    "B.4": "M6", "B.5": "M7", "B.6": "M6", "B.7": "M6", "B.8": "M8", "B.9": "M8",
     "C.1": "M9", "C.2": "M9", "C.3": "M9",
-    "C.4": "M10", "C.5": "M10", "C.6": "M10", "C.7": "M10",
+    "C.4": "M10", "C.5": "M10", "C.7": "M10",
     "C.8": "M11", "C.9": "M11",
-    "D.1": "M12", "D.2": "M12",
-    "D.3": "M13", "D.4": "M13", "D.5": "M13", "D.6": "M13",
-    "D.7": "M14",
-    "D.8": "M15",
-    "E.1": "M16", "E.2": "M16", "E.3": "M16", "E.4": "M16", "E.5": "M16",
+    "D.1": "M12",
+    "D.3": "M13", "D.4": "M13",
+    "E.1": "M16", "E.2": "M16", "E.3": "M16",
     "F.1": "M17",
     "F.2": "M18",
     "F.3": "M19",
@@ -160,7 +161,7 @@ def sync_todo(content: str) -> tuple[str, list[str]]:
             task_id = match.group(2)
             module_id = TODO_MODULE_MAP.get(task_id)
             if module_id and module_exists(module_id):
-                line = f"- [x] **{task_id}**{match.group(3)}"
+                line = f"- [x] **{task_id}{match.group(3)}"
                 auto_checked.append(task_id)
         updated.append(line)
 
@@ -195,14 +196,20 @@ PHASE_AGENTS = {
 
 
 def compute_phase_status(phase: str) -> str:
+    # Never returns ✅ DONE: only a passed checkpoint (recorded manually) makes a phase done.
     modules = PHASE_MODULES[phase]
     completed = sum(1 for m in modules if module_exists(m))
     if completed == 0:
         return "⬜ NOT STARTED"
     elif completed == len(modules):
-        return "✅ DONE"
+        return "🔄 IN PROGRESS (all module files present — checkpoint pending)"
     else:
         return f"🔄 IN PROGRESS ({completed}/{len(modules)} modules)"
+
+
+def manually_done_phases(content: str) -> set[str]:
+    """Phases whose Overview row is already ✅ DONE (set by an agent after its checkpoint passed)."""
+    return set(re.findall(r"^\| ([A-G]) \|[^\n]*\| ✅ DONE \|", content, re.MULTILINE))
 
 
 def sync_progress(content: str) -> tuple[str, list[str]]:
@@ -212,6 +219,7 @@ def sync_progress(content: str) -> tuple[str, list[str]]:
     Returns (updated_content, list_of_changes).
     """
     changes = []
+    done = manually_done_phases(content)
 
     # Rebuild the Phase Overview table
     new_table_lines = [
@@ -219,7 +227,7 @@ def sync_progress(content: str) -> tuple[str, list[str]]:
         "|-------|------|---------|--------|-------|",
     ]
     for phase, modules in PHASE_MODULES.items():
-        status = compute_phase_status(phase)
+        status = "✅ DONE" if phase in done else compute_phase_status(phase)
         module_range = f"M{modules[0][1:]}–M{modules[-1][1:]}" if len(modules) > 1 else modules[0]
         new_table_lines.append(
             f"| {phase} | {PHASE_NAMES[phase]} | {module_range} | {status} | {PHASE_AGENTS[phase]} |"
@@ -231,12 +239,14 @@ def sync_progress(content: str) -> tuple[str, list[str]]:
         re.MULTILINE,
     )
     new_table = "\n".join(new_table_lines) + "\n"
-    updated, n_subs = table_pattern.subn(new_table, content, count=1)
-    if n_subs:
+    updated = table_pattern.sub(new_table, content, count=1)
+    if updated != content:
         changes.append("Refreshed Phase Overview table")
 
     # Update per-phase status headers
     for phase in PHASE_MODULES:
+        if phase in done:
+            continue
         status = compute_phase_status(phase)
         # Match "**Status:** ⬜ NOT STARTED" style lines
         phase_status_pattern = re.compile(

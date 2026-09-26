@@ -1,0 +1,121 @@
+[
+  {
+    "name": "clear_trigger_all_signals",
+    "signals": {"stress": 0.9, "breathing": 0.85, "silence_seconds": 25, "codeword_used": false},
+    "sensitivity_level": "medium",
+    "expected_trigger": true,
+    "notes": "All three indicators fire; score 0.915 >= medium 0.6."
+  },
+  {
+    "name": "clear_non_trigger_calm_call",
+    "signals": {"stress": 0.15, "breathing": 0.1, "silence_seconds": 2, "codeword_used": false},
+    "sensitivity_level": "medium",
+    "expected_trigger": false,
+    "notes": "Normal conversation; no indicators, score 0.12."
+  },
+  {
+    "name": "borderline_low_sensitivity_blocks",
+    "signals": {"stress": 0.8, "breathing": 0.7, "silence_seconds": 8, "codeword_used": false},
+    "sensitivity_level": "low",
+    "expected_trigger": false,
+    "notes": "Borderline set A: stress+breathing fire, score 0.65 < low 0.75."
+  },
+  {
+    "name": "borderline_medium_sensitivity_fires",
+    "signals": {"stress": 0.8, "breathing": 0.7, "silence_seconds": 8, "codeword_used": false},
+    "sensitivity_level": "medium",
+    "expected_trigger": true,
+    "notes": "Same borderline set A: score 0.65 >= medium 0.6."
+  },
+  {
+    "name": "borderline_high_sensitivity_fires",
+    "signals": {"stress": 0.8, "breathing": 0.7, "silence_seconds": 8, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": true,
+    "notes": "Same borderline set A: score 0.65 >= high 0.45."
+  },
+  {
+    "name": "borderline_weaker_high_sensitivity_fires",
+    "signals": {"stress": 0.7, "breathing": 0.65, "silence_seconds": 4, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": true,
+    "notes": "Borderline set B: stress+breathing fire, score 0.535 >= high 0.45."
+  },
+  {
+    "name": "borderline_weaker_medium_sensitivity_blocks",
+    "signals": {"stress": 0.7, "breathing": 0.65, "silence_seconds": 4, "codeword_used": false},
+    "sensitivity_level": "medium",
+    "expected_trigger": false,
+    "notes": "Same borderline set B: score 0.535 < medium 0.6."
+  },
+  {
+    "name": "borderline_low_sensitivity_just_above_threshold",
+    "signals": {"stress": 0.85, "breathing": 0.8, "silence_seconds": 12, "codeword_used": false},
+    "sensitivity_level": "low",
+    "expected_trigger": true,
+    "notes": "All three indicators fire; score 0.76 >= low 0.75."
+  },
+  {
+    "name": "codeword_forces_trigger_zero_scores_low_sensitivity",
+    "signals": {"stress": 0.0, "breathing": 0.0, "silence_seconds": 0, "codeword_used": true},
+    "sensitivity_level": "low",
+    "expected_trigger": true,
+    "notes": "Codeword overrides everything, even at the hardest sensitivity with zero scores."
+  },
+  {
+    "name": "codeword_forces_trigger_only_key_present",
+    "signals": {"codeword_used": true},
+    "sensitivity_level": "medium",
+    "expected_trigger": true,
+    "notes": "Codeword with every other signal missing still triggers."
+  },
+  {
+    "name": "edge_single_signal_stress_maxed",
+    "signals": {"stress": 1.0, "breathing": 0.0, "silence_seconds": 0, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "One maxed signal alone never triggers (1 indicator), even at high sensitivity."
+  },
+  {
+    "name": "edge_single_signal_silence_maxed",
+    "signals": {"stress": 0.0, "breathing": 0.0, "silence_seconds": 300, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "Very long silence alone (e.g. listening on a call) does not trigger."
+  },
+  {
+    "name": "edge_high_score_but_one_indicator",
+    "signals": {"stress": 1.0, "breathing": 0.55, "silence_seconds": 9, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "Score 0.70 clears high and medium thresholds but only stress fired; 2-indicator rule blocks."
+  },
+  {
+    "name": "edge_two_indicators_barely_fired_high",
+    "signals": {"stress": 0.6, "breathing": 0.6, "silence_seconds": 0, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "Two indicators fire at their minimum but score 0.42 < high 0.45; both conditions are required."
+  },
+  {
+    "name": "edge_all_zeros",
+    "signals": {"stress": 0.0, "breathing": 0.0, "silence_seconds": 0, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "Nothing detected."
+  },
+  {
+    "name": "edge_missing_keys",
+    "signals": {},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "Missing signals default to 0 / false."
+  },
+  {
+    "name": "edge_out_of_range_values_clamped",
+    "signals": {"stress": 1.7, "breathing": -0.3, "silence_seconds": -5, "codeword_used": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "Clamped to stress 1.0, breathing 0, silence 0: one indicator, score 0.4."
+  }
+]
