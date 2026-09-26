@@ -982,14 +982,13 @@ silentsignal/
 
 ---
 
-## 13. Open Questions
+## 13. Architectural Decisions (Locked)
 
-> Resolve these before building the affected modules. Don't guess.
+| # | Area | Decision | Detail |
+|---|------|----------|--------|
+| 1 | **Push provider** | FCM / Expo Push Notifications | High reliability, native Expo integration for mobile client. |
+| 2 | **Codeword storage** | Plaintext | Optimized for hackathon velocity & allows direct phonetic / collision checking without complex hash-lookup schemes. |
+| 3 | **MCP transport** | stdio | Fast, dependable local Claude Desktop / runner connection for demo day. |
+| 4 | **Fusion engine & audio** | Hybrid (Local VAD + Server Fusion) | Real-time dB amplitude & silence detection on-device via `expo-av`; multi-signal acoustic/stress analysis, fast STT codeword detection, and deterministic fusion engine hosted in FastAPI. |
+| 5 | **Message queue** | Redis Streams | Utilizes already-provisioned Redis instance for reliable queueing without additional infrastructure. |
 
-| # | Question | Affects | Recommendation |
-|---|----------|---------|----------------|
-| 1 | **Push provider:** FCM vs OneSignal? | `push_dispatch.py`, MCP `send_push` | Either works; decide early to finalize env vars |
-| 2 | **Codeword storage:** plaintext vs hashed? | `safety_config` table, collision-check service | Plaintext for hackathon scope (hashing breaks phonetic similarity checks). Flag as hardening item for judges. |
-| 3 | **MCP transport:** local stdio vs hosted remote server? | M16, demo setup | `stdio` is faster to demo without deployment risk. Remote SSE is stronger production story if time allows. |
-| 4 | **Fusion engine location:** on-device (mobile) vs server-side? | M9 placement, M26 scope | **Critical — resolve before Phase C.** Affects network dependency for detection entirely. |
-| 5 | **Message queue technology:** Redis Streams vs RabbitMQ vs SQS? | M11, M18 | Redis Streams is lowest-setup-cost given Redis is already in the stack. |

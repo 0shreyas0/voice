@@ -199,17 +199,15 @@
 
 ---
 
-## Open Questions Status
+## Architectural Decisions (Locked)
 
-> Pulled from MASTER_PROMPT.md §13. Update with decisions as they are made.
-
-| # | Question | Status | Decision |
-|---|----------|--------|----------|
-| 1 | Push provider: FCM vs OneSignal? | ✅ DECIDED | FCM / Expo Push Notifications |
-| 2 | Codeword storage: plaintext vs hashed? | ✅ DECIDED | Plaintext (1-day hackathon velocity) |
-| 3 | MCP transport: stdio vs hosted? | ✅ DECIDED | stdio (demo-ready) |
-| 4 | Fusion engine: on-device vs server-side? | ✅ DECIDED | **Hybrid**: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI |
-| 5 | Message queue: Redis Streams vs RabbitMQ vs SQS? | ✅ DECIDED | Redis Streams (already provisioned) |
+| # | Area | Status | Decision |
+|---|------|--------|----------|
+| 1 | Push provider | ✅ LOCKED | FCM / Expo Push Notifications |
+| 2 | Codeword storage | ✅ LOCKED | Plaintext (1-day hackathon velocity) |
+| 3 | MCP transport | ✅ LOCKED | stdio (demo-ready) |
+| 4 | Fusion engine & audio | ✅ LOCKED | **Hybrid**: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI |
+| 5 | Message queue | ✅ LOCKED | Redis Streams (already provisioned) |
 
 > 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:35: Refreshed Phase Overview table
 
@@ -218,3 +216,7 @@
 > 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:40: Refreshed Phase Overview table
 
 > 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:41: Refreshed Phase Overview table
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:44: Refreshed Phase Overview table
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:46: Refreshed Phase Overview table

@@ -4,13 +4,13 @@
 
 ---
 
-## ⚠️ Pre-Build: Resolve Before Phase C
+## Pre-Build Architecture Decisions (Locked)
 
-- [x] **OQ-4** — Decide: Fusion engine on-device (mobile) vs server-side? → **DECIDED: Hybrid** (Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI)
-- [x] **OQ-1** — Decide: Push provider — FCM or OneSignal? → **DECIDED: FCM / Expo Push**
-- [x] **OQ-5** — Decide: Message queue tech — Redis Streams, RabbitMQ, or SQS? → **DECIDED: Redis Streams** (already in stack)
-- [x] **OQ-2** — Decide: Codeword storage — plaintext or hashed? → **DECIDED: Plaintext** (hackathon velocity)
-- [x] **OQ-3** — Decide: MCP transport — stdio or hosted? → **DECIDED: stdio** (demo-ready)
+- [x] **Fusion Engine & Audio** — Hybrid: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI
+- [x] **Push Provider** — FCM / Expo Push Notifications
+- [x] **Message Queue** — Redis Streams
+- [x] **Codeword Storage** — Plaintext (hackathon velocity)
+- [x] **MCP Transport** — stdio (demo-ready)
 
 ---
 

@@ -89,15 +89,15 @@ These must remain pure — zero DB calls, zero network calls, zero side effects:
 
 ---
 
-## Open Questions (do not guess — check PROGRESS.md for status)
+## Architectural Decisions (Locked)
 
-| ID | Question | Blocks |
-|----|----------|--------|
-| OQ-4 | Fusion engine: on-device vs server-side? | Phase C entirely |
-| OQ-1 | Push provider: FCM vs OneSignal? | Phase C, MCP |
-| OQ-5 | Queue: Redis Streams vs RabbitMQ vs SQS? | Phase C, Phase F |
-| OQ-2 | Codeword storage: plaintext vs hashed? | Phase B |
-| OQ-3 | MCP transport: stdio vs hosted? | Phase E |
+| Decision Area | Locked Resolution |
+|---|---|
+| **Detection Engine & Audio** | **Hybrid**: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI |
+| **Push Provider** | FCM / Expo Push Notifications |
+| **Message Queue** | Redis Streams |
+| **Codeword Storage** | Plaintext (hackathon velocity) |
+| **MCP Transport** | stdio (demo-ready) |
 
 ---
 
