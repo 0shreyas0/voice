@@ -1,0 +1,136 @@
+# SilentSignal — Task List
+> Flat checklist version of PROGRESS.md. Pick up the next unchecked item in the current active phase.  
+> **Rule:** Check items off as they are completed. Do not remove items. Do not skip items within a phase.
+
+---
+
+## ⚠️ Pre-Build: Resolve Before Phase C
+
+- [ ] **OQ-4** — Decide: Fusion engine on-device (mobile) vs server-side? *(blocks Phase C entirely)*
+- [ ] **OQ-1** — Decide: Push provider — FCM or OneSignal?
+- [ ] **OQ-5** — Decide: Message queue tech — Redis Streams, RabbitMQ, or SQS?
+- [ ] **OQ-2** — Decide: Codeword storage — plaintext or hashed? *(recommendation: plaintext for hackathon)*
+- [ ] **OQ-3** — Decide: MCP transport — stdio or hosted? *(recommendation: stdio for demo)*
+
+---
+
+## Phase A — Foundations
+
+> **Gate:** No application code until all A.x items are checked.
+
+- [ ] **A.1** — Write `user_backend/db/schema.sql` (tables: users, devices, trusted_contacts, safety_config, alert_events, alert_dispatches, sessions). Run migrations.
+- [ ] **A.2** — Write and run seed script: 1 test user, 1 test contact, 1 safety_config row. Verify via SELECT.
+- [ ] **A.3** — Write `admin_backend/db/admin_schema.sql` (tables: admin_accounts, admin_alert_records, routing_rules, audit_log, analytics_daily_rollup). Run against separate Postgres.
+- [ ] **A.4** — Seed admin accounts: 1 super_admin, 1 admin, 1 operator. Passwords must be hashed.
+- [ ] **A.5** — Stand up Redis (user backend). Smoke-test: SET key EX 30, GET key, confirm expiry.
+- [ ] **A.6** — Stand up Redis (admin backend, separate DB index/instance). Same smoke-test.
+- [ ] **A.CHECKPOINT** — Verify all four stores reachable independently. Log result in PROGRESS.md.
+
+---
+
+## Phase B — User Backend Core
+
+> **Gate:** Phase A checkpoint must pass first.
+
+- [ ] **B.1** — Implement `POST /api/auth/signup`. Tests: valid signup works, duplicate email returns 4xx.
+- [ ] **B.2** — Implement `POST /api/auth/login`. Tests: valid login returns token, wrong password returns 4xx.
+- [ ] **B.3** — Implement auth middleware. Tests: no token → 401, invalid token → 401, valid token → passes.
+- [ ] **B.4** — Implement `GET /api/contacts`, `POST /api/contacts`, `DELETE /api/contacts/{id}`. Test: user A cannot delete user B's contact (ownership scoping test — write it explicitly).
+- [ ] **B.5** — Implement `user_backend/services/collision_check.py` as a pure function. Unit tests: exact match → fail, phonetic match → fail (use Soundex/Metaphone or simple edit-distance), generic word ("help") → fail, valid distinct pair → pass.
+- [ ] **B.6** — Wire `collision_check` into `PUT /api/config/codeword` and `PUT /api/config/cancelword`. Test: colliding pair → 4xx with reason string (not silent failure).
+- [ ] **B.7** — Implement `PUT /api/config/sensitivity`. Test: value outside enum → 4xx.
+- [ ] **B.8** — Implement `POST /api/alerts`, `GET /api/alerts` (paginated, since/limit), `GET /api/alerts/{id}`. Test with fixture alert rows.
+- [ ] **B.9** — Implement `GET /api/status`, `GET /api/config` (masked codeword).
+- [ ] **B.CHECKPOINT** — Run full auth → contacts → config → alerts flow via script, zero manual DB edits. Log result in PROGRESS.md.
+
+---
+
+## Phase C — Detection + Dispatch
+
+> **Gate:** Phase B checkpoint must pass first. OQ-4 must be resolved.
+
+- [ ] **C.1** — Implement `user_backend/services/fusion_engine.py`: pure function `fuse(signals, sensitivity_level) -> {trigger: bool, confidence_breakdown: dict}`. No I/O anywhere inside this function.
+- [ ] **C.2** — Write `fixtures/fusion_engine_cases.json`. Required cases: clear trigger, clear non-trigger, borderline-low sensitivity, borderline-medium sensitivity, borderline-high sensitivity, codeword-forces-trigger-regardless-of-scores (×2 variants), plus 3 edge cases of your choice. All must pass.
+- [ ] **C.3** — Wire calling layer: on trigger=true → write alert_events row → start cancel-window countdown (duration from config) → only after countdown expires without cancelword → proceed to dispatch.
+- [ ] **C.4** — Implement `render_fallback(user_name, timestamp, location_link) -> str` standalone function. Unit test: all three fields present in output.
+- [ ] **C.5** — Implement `user_backend/services/sms_dispatch.py`: `send_sms(to, message, is_test=False)` returning `{status, provider_id, error}`. Backed by Twilio.
+- [ ] **C.6** — Test send_sms against Twilio sandbox. Confirm real SMS received on test phone.
+- [ ] **C.7** — Implement `user_backend/services/push_dispatch.py`: `send_push(device_token, payload)` returning `{status, provider_id, error}`.
+- [ ] **C.8** — Implement `user_backend/services/alert_queue_producer.py`: after trigger/resolve, publish `{alert_event_id, user_id, triggered_at, confidence_breakdown, location_lat, location_lng}` to queue.
+- [ ] **C.9** — Write throwaway consumer script (not part of app) that prints queue messages. Verify M11 in isolation.
+- [ ] **C.CHECKPOINT** — Fixture alert end-to-end: fusion trigger → alert_events row → countdown expires → SMS sent → queue message observed. Log result in PROGRESS.md.
+
+---
+
+## Phase D — AI Agents
+
+> **Gate:** Phase C checkpoint must pass first.
+
+- [ ] **D.1** — Implement `agents/shared_tool_loop.py`: `run_agent(system_prompt, tools, tool_dispatch_fn, messages) -> str`. Test: toy echo tool works through the loop.
+- [ ] **D.2** — Implement `agents/onboarding_agent.py` using shared loop + §5.1 tools. Manual test A: valid codeword/cancelword pair → saves, confirms. Manual test B: colliding pair → agent warns, proposes alternatives, waits.
+- [ ] **D.3** — Implement `agents/liaison_agent.py`. Architecture: `render_fallback` called first → result held → LLM call attempted (3s hard timeout) → if LLM output passes field-presence validator, use it; otherwise send the held fallback.
+- [ ] **D.4** — Test D.3 with forcibly broken LLM (bad API key): fallback SMS sends, `used_fallback_template=true` in DB.
+- [ ] **D.5** — Test D.3 happy path: real LLM call succeeds, role-tailored message, `used_fallback_template=false`.
+- [ ] **D.6** — Implement `agents/review_agent.py` as single completion call (no tool loop). Test against example from MASTER_PROMPT.md §5.4.
+- [ ] **D.7** — Implement `agents/companion_agent.py`. Provision backend token with read-only scope at DB/API-key level. Test: write call with this token → 403 from backend.
+- [ ] **D.CHECKPOINT** — Each agent runs independently via a script. Log result in PROGRESS.md.
+
+---
+
+## Phase E — MCP Server
+
+> **Gate:** Phase D checkpoint must pass first.
+
+- [ ] **E.1** — Scaffold `mcp_server/mcp_server.py` with exactly the 9 tools from MASTER_PROMPT.md §6.1. Confirm tool list matches exactly.
+- [ ] **E.2** — Implement all 9 tools delegating to User Backend REST endpoints. Zero new business logic in MCP layer.
+- [ ] **E.3** — Hard-code `TEST_ALERT_TEMPLATE` in server code. Write test: attempt to pass custom message arg to `trigger_test_alert` → confirmed ignored/rejected.
+- [ ] **E.4** — Test locally: stdio transport + Claude Desktop MCP config pointed at running server. Manually verify all read tools work.
+- [ ] **E.5** — Add OAuth gating: exchange token at connection time. Test: two different OAuth sessions cannot access each other's `get_alert_history`.
+- [ ] **E.CHECKPOINT** — Claude Desktop: "what was my last alert about?" works. "add my roommate as a backup contact" works. Log result in PROGRESS.md.
+
+---
+
+## Phase F — Admin Backend
+
+> **Gate:** Phase C checkpoint must pass first (queue must be running).
+
+- [ ] **F.1** — Implement admin auth endpoints + RBAC middleware (super_admin / admin / operator roles). Test: operator token → super_admin route → 403.
+- [ ] **F.2** — Implement alert-queue consumer: subscribe, write message into `admin_alert_records`. Idempotency: `source_alert_event_id UNIQUE` — redelivery must not create duplicate. Test with fixture message.
+- [ ] **F.3** — Implement `PATCH /admin/alerts/{id}/acknowledge` and `PATCH /admin/alerts/{id}/status`. Test: status transitions persist, role gates enforced (operator can acknowledge, only admin+ can close).
+- [ ] **F.4** — Implement `route(alert_record, routing_rules) -> action` as pure function. Write `fixtures/routing_engine_cases.json` covering: assign-available-operator, escalate-unacknowledged, route-by-location, route-by-severity. All fixture cases pass.
+- [ ] **F.5** — Wire Routing Engine into queue consumer loop. Test: after record is written, routing fires and applies action.
+- [ ] **F.6** — Implement analytics rollup as a scheduled job writing `analytics_daily_rollup`. Test: seed a day's fixture alerts, run rollup, row matches expected aggregates.
+- [ ] **F.7** — Implement `record_audit(actor_id, action, target_type, target_id, details)`. Wire into every write path in F.3/F.5. Test: every mutating admin endpoint → exactly one audit row.
+- [ ] **F.8** — Implement health endpoints: `/health/postgres`, `/health/redis`, `/health/queue`, aggregate `/health`. Test: stop Redis → `/health/redis` flips to unhealthy within poll interval.
+- [ ] **F.CHECKPOINT** — Full flow: fixture alert published → admin DB record → routed → acknowledged → audit row → next analytics rollup reflects it. Log result in PROGRESS.md.
+
+---
+
+## Phase G — Frontends
+
+> **Gate:** Phases B ✅ C ✅ F ✅ must all be complete.
+
+- [ ] **G.1** — User Web App: signup/login screen. Connects to M5 endpoints.
+- [ ] **G.2** — User Web App: trusted contacts management (add, list, delete). Connects to M6 contacts endpoints.
+- [ ] **G.3** — User Web App: codeword/cancelword setup. Surfaces API collision-check errors — does NOT re-implement the check client-side.
+- [ ] **G.4** — User Web App: sensitivity setting. Connects to M6 sensitivity endpoint.
+- [ ] **G.5** — User Web App: alert history list (paginated) + alert detail view with summary_text. Connects to M8 endpoints.
+- [ ] **G.6** — Admin Web App: operator login. Connects to M17 auth endpoint.
+- [ ] **G.7** — Admin Web App: dashboard — active alerts list. Connects to M19 alert management endpoints.
+- [ ] **G.8** — Admin Web App: alert detail + acknowledge action. Connects to M19 PATCH endpoint.
+- [ ] **G.9** — Admin Web App: analytics view reading `analytics_daily_rollup`. Connects to M21 endpoint.
+- [ ] **G.10** — Admin Web App: audit log viewer. Connects to M22 endpoint.
+- [ ] **G.11** — Mobile App: onboarding flow (Onboarding Agent chat or plain form fallback).
+- [ ] **G.12** — Mobile App: protected-session screen showing Session Companion Agent status.
+- [ ] **G.13** — Mobile App: background detection loop (calls M9 fusion engine).
+- [ ] **G.14** — Mobile App: trigger/cancel/confirm UI.
+- [ ] **G.CHECKPOINT** — No-codebase-knowledge person can complete full flow end-to-end using only UIs. Log result in PROGRESS.md.
+
+---
+
+## Demo Prep
+
+- [ ] **DEMO.1** — Run full demo script (MASTER_PROMPT.md §12) once, dry run, note failures
+- [ ] **DEMO.2** — Fix all demo-script failures
+- [ ] **DEMO.3** — Run full demo script again, confirm clean pass
+- [ ] **DEMO.4** — Safety guardrail checklist (MASTER_PROMPT.md §9) — all 10 items confirmed with passing tests
