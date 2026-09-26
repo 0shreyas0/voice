@@ -31,7 +31,7 @@
 
 ## Phase A — Foundations (M1–M4)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-FOUNDATIONS
 
 ### Sub-steps
@@ -52,7 +52,7 @@
 
 ## Phase B — User Backend Core (M5–M8)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-USER-BACKEND  
 **Depends on:** Phase A ✅
 
@@ -75,7 +75,7 @@
 
 ## Phase C — Detection + Dispatch (M9–M11)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-DETECTION  
 **Depends on:** Phase B ✅
 
@@ -98,7 +98,7 @@
 
 ## Phase D — AI Agents (M12–M15)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-AI-LAYER  
 **Depends on:** Phase C ✅
 
@@ -122,7 +122,7 @@
 
 ## Phase E — MCP Server (M16)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-MCP  
 **Depends on:** Phase D ✅
 
@@ -143,7 +143,7 @@
 
 ## Phase F — Admin Backend (M17–M23)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-ADMIN-BACKEND  
 **Depends on:** Phase C ✅ (queue must be running)
 
@@ -167,7 +167,7 @@
 
 ## Phase G — Frontends (M24–M26)
 
-**Status:** ⬜ NOT STARTED  
+**Status:** ⬜ NOT STARTED
 **Agent:** AGENT-FRONTEND  
 **Depends on:** Phases B ✅ C ✅ F ✅
 
@@ -205,8 +205,16 @@
 
 | # | Question | Status | Decision |
 |---|----------|--------|----------|
-| 1 | Push provider: FCM vs OneSignal? | ⬜ OPEN | — |
-| 2 | Codeword storage: plaintext vs hashed? | ⬜ OPEN | Recommendation: plaintext for hackathon |
-| 3 | MCP transport: stdio vs hosted? | ⬜ OPEN | Recommendation: stdio for demo |
-| 4 | Fusion engine: on-device vs server-side? | ⬜ OPEN | **MUST resolve before Phase C** |
-| 5 | Message queue: Redis Streams vs RabbitMQ vs SQS? | ⬜ OPEN | Recommendation: Redis Streams |
+| 1 | Push provider: FCM vs OneSignal? | ✅ DECIDED | FCM / Expo Push Notifications |
+| 2 | Codeword storage: plaintext vs hashed? | ✅ DECIDED | Plaintext (1-day hackathon velocity) |
+| 3 | MCP transport: stdio vs hosted? | ✅ DECIDED | stdio (demo-ready) |
+| 4 | Fusion engine: on-device vs server-side? | ✅ DECIDED | **Hybrid**: Local on-device VAD & dB silence detection in RN Expo + server-side STT & multi-signal fusion in FastAPI |
+| 5 | Message queue: Redis Streams vs RabbitMQ vs SQS? | ✅ DECIDED | Redis Streams (already provisioned) |
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:35: Refreshed Phase Overview table
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:38: Refreshed Phase Overview table
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:40: Refreshed Phase Overview table
+
+> 🤖 Auto-synced by sync_docs.py at 2026-09-26 20:41: Refreshed Phase Overview table

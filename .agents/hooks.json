@@ -1,0 +1,23 @@
+{
+  "silentsignal-doc-sync": {
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ../scripts/sync_docs.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ../scripts/sync_docs.py",
+        "timeout": 15
+      }
+    ]
+  }
+}
