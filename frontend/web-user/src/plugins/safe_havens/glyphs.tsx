@@ -22,10 +22,10 @@ const GLYPH_PATHS: Record<SafeHavenCategory, string[]> = {
 };
 
 export const CATEGORY_LABELS: Record<SafeHavenCategory, string> = {
-  police: 'Police',
+  police: 'Police station',
   hospital: 'Hospital',
-  transit: 'Transit hub',
-  shelter: 'Guard post',
+  transit: 'Transit station',
+  shelter: 'Fire station',
 };
 
 export function CategoryGlyph({ category, className }: { category: SafeHavenCategory; className?: string }) {

@@ -15,8 +15,8 @@ import type { LatLng, SafeHavenDestination, SafeHavenRoute } from './types';
 
 export interface SafeHavenMapProps {
   origin: LatLng;
-  /** The origin is SAMPLE_ORIGIN, not the device location. */
-  originIsSample: boolean;
+  /** True while a real device location hasn't arrived yet (origin is a placeholder center). */
+  locationPending: boolean;
   places: SafeHavenDestination[];
   selectedId: string | null;
   route: SafeHavenRoute | null;
@@ -108,7 +108,7 @@ function FitView({ origin, places, route }: { origin: LatLng; places: SafeHavenD
   return null;
 }
 
-export default function SafeHavenMap({ origin, originIsSample, places, selectedId, route, onSelect, className }: SafeHavenMapProps) {
+export default function SafeHavenMap({ origin, locationPending, places, selectedId, route, onSelect, className }: SafeHavenMapProps) {
   const dark = useDarkClass();
   const [map, setMap] = useState<L.Map | null>(null);
   const me = useMemo(() => userIcon(), []);
@@ -168,14 +168,16 @@ export default function SafeHavenMap({ origin, originIsSample, places, selectedI
             />
           ))}
 
-          <Marker
-            position={[origin.lat, origin.lng]}
-            icon={me}
-            keyboard={false}
-            interactive={false}
-            zIndexOffset={1000}
-            title={originIsSample ? 'Sample location' : 'You are here'}
-          />
+          {!locationPending && (
+            <Marker
+              position={[origin.lat, origin.lng]}
+              icon={me}
+              keyboard={false}
+              interactive={false}
+              zIndexOffset={1000}
+              title="You are here"
+            />
+          )}
         </MapContainer>
       </div>
 

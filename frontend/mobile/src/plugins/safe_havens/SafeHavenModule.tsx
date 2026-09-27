@@ -9,8 +9,10 @@ import { safeHavenProvider } from './config';
 import { CATEGORY } from './glyphs';
 import { buildMapState } from './mapPage';
 import { SafeHavenMap } from './SafeHavenMap';
-import { SAMPLE_ORIGIN } from './service';
 import type { LatLng, SafeHavenDestination, SafeHavenRoute } from './types';
+
+/** Center used only to render the map before a real GPS fix arrives; no query is made against it. */
+const MAP_PLACEHOLDER_CENTER: LatLng = { lat: 40.7527, lng: -73.9772 };
 
 const miles = (n: number) => `${n < 0.1 ? n.toFixed(2) : n.toFixed(1)} mi`;
 
@@ -27,22 +29,30 @@ export function SafeHavenModule({
   const { theme } = useUniwind();
 
   // Re-query only when the origin moves ~100 m, not on every GPS jitter.
-  const originKey = userLocation ? `${userLocation.lat.toFixed(3)},${userLocation.lng.toFixed(3)}` : 'sample';
+  const originKey = userLocation ? `${userLocation.lat.toFixed(3)},${userLocation.lng.toFixed(3)}` : 'none';
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const origin = useMemo<LatLng>(() => userLocation ?? SAMPLE_ORIGIN, [originKey]);
+  const origin = useMemo<LatLng | null>(() => userLocation, [originKey]);
 
   const [places, setPlaces] = useState<SafeHavenDestination[]>([]);
+  const [loadingPlaces, setLoadingPlaces] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [route, setRoute] = useState<SafeHavenRoute | null>(null);
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
+    setRoute(null);
+    if (!origin) {
+      setPlaces([]);
+      setError('');
+      return;
+    }
     let live = true;
+    setLoadingPlaces(true);
     provider
       .nearby(origin)
-      .then((list) => live && (setPlaces(list), setError('')))
-      .catch(() => live && setError("Couldn't load nearby places."));
+      .then((list) => live && (setPlaces(list), setError(''), setLoadingPlaces(false)))
+      .catch(() => live && (setError("Couldn't reach map data. If you're in danger, call emergency services."), setLoadingPlaces(false)));
     return () => {
       live = false;
     };
@@ -51,15 +61,15 @@ export function SafeHavenModule({
   const selected = places.find((p) => p.id === selectedId) ?? null;
 
   useEffect(() => {
-    if (!selected) {
-      setRoute(null);
+    setRoute(null);
+    if (!selected || !origin) {
       return;
     }
     let live = true;
     provider
       .route(origin, selected)
       .then((r) => live && setRoute(r))
-      .catch(() => live && setError("Couldn't plan that walk."));
+      .catch(() => live && setError("Couldn't reach map data. If you're in danger, call emergency services."));
     return () => {
       live = false;
     };
@@ -69,6 +79,7 @@ export function SafeHavenModule({
     () =>
       buildMapState({
         user: origin,
+        center: origin ?? MAP_PLACEHOLDER_CENTER,
         places,
         selectedId,
         route: route?.path ?? null,
@@ -83,16 +94,22 @@ export function SafeHavenModule({
   const items: SelectItem[] = places.map((p) => ({
     value: p.id,
     label: p.name,
-    description: p.availability,
-    meta: `${miles(p.distanceMiles)} · ${p.walkingMinutes} min`,
+    description: `${CATEGORY[p.category].label} · ${p.availability}`,
+    meta: miles(p.distanceMiles),
     icon: <Icon as={CATEGORY[p.category].icon} tone="ink-2" size={18} />,
   }));
+
+  const selectPlaceholder = !origin
+    ? 'Acquiring GPS…'
+    : loadingPlaces
+      ? 'Finding nearby safe havens…'
+      : 'Choose a destination';
 
   return (
     <Card className="gap-1 p-1">
       <Row className="min-h-10 justify-between px-3 pt-1">
-        <Text variant="eyebrow">Safe places nearby</Text>
-        {provider.isSample ? <Chip label="Sample places" tone="sand" /> : null}
+        <Text variant="eyebrow">Safe Havens Nearby</Text>
+        <Chip label={`Live · ${provider.label}`} tone="accent" />
       </Row>
 
       <View
@@ -118,8 +135,8 @@ export function SafeHavenModule({
         items={items}
         value={selectedId}
         onChange={setSelectedId}
-        placeholder="Choose a destination"
-        disabled={places.length === 0}
+        placeholder={selectPlaceholder}
+        disabled={!origin || places.length === 0}
         className="rounded-xl!"
       />
 
@@ -149,7 +166,7 @@ export function SafeHavenModule({
         <View className="gap-1 px-3 pb-2">
           {!userLocation ? (
             <Text variant="small" tone="ink-3">
-              Sample location. Allow location to see places around you.
+              Waiting for your location to find nearby safe havens…
             </Text>
           ) : null}
           {error ? (

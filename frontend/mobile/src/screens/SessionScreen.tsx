@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
+import { ApiError, type ApiClient, type Config, type Contact, type Status, type User } from '../api/client';
 import { ApiError, type ApiClient, type Contact, type SessionStart, type Status, type User } from '../api/client';
 import { notifyCircle } from '../api/notifyCircle';
 import { useMicSource } from '../audio/useMicSource';
@@ -12,7 +13,6 @@ import {
   AmbientWave,
   CheckInCard,
   ContactPills,
-  DeveloperPanel,
   GuardStatusChip,
   HoldToNotify,
   NotifiedCard,
@@ -40,38 +40,58 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
 
 type Pending = { alertId: string; dispatchAt: string | null };
 
+type ServerBreakdown = {
+  stress?: number;
+  breathing?: number;
+  silence_seconds?: number;
+  score?: number;
+  threshold?: number;
+  indicators?: string[];
+};
+
 function DistressTelemetryView({
   lastCheck,
   recentTranscript,
   active,
+  getTelemetry,
 }: {
   lastCheck: LastCheck | null;
   recentTranscript: string;
   active: boolean;
+  getTelemetry: () => { stress: number; silenceSeconds: number; pitchHz: number | null } | null;
 }) {
-  if (!active) return null;
-  const b = lastCheck?.breakdown as {
-    stress?: number;
-    breathing?: number;
-    silence_seconds?: number;
-    score?: number;
-    threshold?: number;
-    indicators?: string[];
-  } | null | undefined;
+  // Re-render at ~1Hz so the silence timer and telemetry-derived values keep ticking between server checks.
+  const [, forceTick] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => forceTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [active]);
 
-  const stressPct = Math.round(Number(b?.stress ?? 0) * 100);
-  const silenceSec = Number(b?.silence_seconds ?? 0);
-  const breathingPct = Math.round(Number(b?.breathing ?? 0) * 100);
-  const isStressAlert = stressPct >= 60;
-  const isSilenceAlert = silenceSec >= 10;
-  const isBreathingAlert = breathingPct >= 60;
+  if (!active) return null;
+
+  const b = lastCheck?.breakdown as ServerBreakdown | null | undefined;
+  const live = getTelemetry();
+
+  // Prefer live on-device telemetry (updates continuously) between server checks; fall back to the
+  // last server-confirmed breakdown. Until a real numeric value exists for a metric, it stays
+  // unavailable rather than showing a fake reassuring 0.
+  const stressFrac = live ? live.stress : typeof b?.stress === 'number' ? b.stress : null;
+  const silenceSec = live ? live.silenceSeconds : typeof b?.silence_seconds === 'number' ? b.silence_seconds : null;
+  const breathingFrac = typeof b?.breathing === 'number' ? b.breathing : null;
+
+  const stressPct = stressFrac !== null ? Math.round(stressFrac * 100) : null;
+  const breathingPct = breathingFrac !== null ? Math.round(breathingFrac * 100) : null;
+  const isStressAlert = stressPct !== null && stressPct >= 60;
+  const isSilenceAlert = silenceSec !== null && silenceSec >= 10;
+  const isBreathingIrregular = breathingFrac !== null && breathingFrac >= 0.6;
 
   return (
     <View className="gap-2.5 rounded-xl border border-hairline bg-surface-muted p-2.5">
       <Row className="justify-between items-center">
         <Row className="items-center gap-2">
           <View className="h-2 w-2 rounded-full bg-live" />
-          <Text variant="eyebrow">Real-Time Acoustic Telemetry</Text>
+          <Text variant="eyebrow">Real-Time Acoustic Telemetry · Active</Text>
         </Row>
         <Text variant="mono" className="text-xs text-ink-3">
           {lastCheck ? `${Math.max(0, Math.round((Date.now() - lastCheck.at) / 1000))}s ago` : 'Analyzing audio...'}
@@ -82,7 +102,7 @@ function DistressTelemetryView({
       <View className="gap-1 rounded-lg border border-hairline bg-surface p-2">
         <Text variant="eyebrow">Continuous Speech Monitor</Text>
         <Text variant="small" className="text-ink">
-          {recentTranscript ? `"${recentTranscript}"` : 'Speak naturally or say your secret codeword.'}
+          {recentTranscript ? `"${recentTranscript}"` : 'Listening to speech... Speak naturally or say your codeword.'}
         </Text>
       </View>
 
@@ -91,39 +111,64 @@ function DistressTelemetryView({
         <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
           <Text variant="eyebrow">Vocal Stress</Text>
           <Text variant="monoStrong" className={isStressAlert ? 'text-invalid' : 'text-ink'}>
-            {`${stressPct}%`}
+            {stressPct !== null ? `${stressPct}%` : '—'}
           </Text>
-          <Text variant="mono" className="text-xs text-ink-3">Goal: &lt;60%</Text>
+          <Text variant="mono" className="text-xs text-ink-3">
+            {stressPct !== null ? 'Goal: <60%' : 'Waiting for first reading'}
+          </Text>
         </View>
 
         <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
           <Text variant="eyebrow">Trailing Silence</Text>
           <Text variant="monoStrong" className={isSilenceAlert ? 'text-invalid' : 'text-ink'}>
-            {`${silenceSec}s`}
+            {silenceSec !== null ? `${silenceSec.toFixed(1)}s` : '—'}
           </Text>
-          <Text variant="mono" className="text-xs text-ink-3">Max: 10s</Text>
+          <Text variant="mono" className="text-xs text-ink-3">
+            {silenceSec !== null ? `Silence: ${silenceSec.toFixed(1)}s / 10s` : 'Waiting for first reading'}
+          </Text>
         </View>
 
         <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
           <Text variant="eyebrow">Breathing</Text>
-          <Text variant="monoStrong" className={isBreathingAlert ? 'text-invalid' : 'text-ink'}>
-            {`${breathingPct}%`}
+          <Text variant="monoStrong" className={isBreathingIrregular ? 'text-invalid' : 'text-ink'}>
+            {breathingPct !== null ? (isBreathingIrregular ? 'Irregular' : 'Regular') : '—'}
           </Text>
-          <Text variant="mono" className="text-xs text-ink-3">Regular</Text>
+          <Text variant="mono" className="text-xs text-ink-3">
+            {breathingPct !== null ? `${breathingPct}%` : 'Waiting for first reading'}
+          </Text>
         </View>
       </Row>
 
-      {b?.score !== undefined ? (
+      {typeof b?.score === 'number' ? (
         <Row className="justify-between px-1">
           <Text variant="mono" className="text-xs text-ink-3">
             {`Fusion score: ${b.score} (threshold ${b.threshold})`}
           </Text>
           <Text variant="mono" className="text-xs text-ink-3">
-            {b.indicators?.length ? `Fired: ${b.indicators.join(', ')}` : 'Safe'}
+            {b.indicators?.length ? `Indicators: ${b.indicators.join(', ')}` : 'Safe'}
           </Text>
         </Row>
       ) : null}
     </View>
+  );
+}
+
+function SecurityPhraseCard({ codewordSet }: { codewordSet: boolean }) {
+  return (
+    <Card>
+      <CardSection className="gap-2">
+        <Row className="justify-between">
+          <Text variant="eyebrow">Security phrase</Text>
+        </Row>
+        <Text variant="small" className={codewordSet ? 'text-ink' : 'text-ink-3'}>
+          {codewordSet ? 'Code phrase: Active & armed' : 'Code phrase: Not set — add one in Settings'}
+        </Text>
+        <Text variant="small" tone="ink-3">
+          Speak your codeword naturally on speakerphone to trigger a silent alert without touching your device.
+          Speak your cancelword to call off an active check-in.
+        </Text>
+      </CardSection>
+    </Card>
   );
 }
 
@@ -162,10 +207,9 @@ export function SessionScreen({
   const [notifying, setNotifying] = useState(false);
   const [holdError, setHoldError] = useState('');
 
-  const [source, setSource] = useState('mic');
-  const [phrases, setPhrases] = useState(DEFAULT_MOCK_PHRASES);
   const [lastCheck, setLastCheck] = useState<LastCheck | null>(null);
   const [recentTranscript, setRecentTranscript] = useState('');
+  const [config, setConfig] = useState<Config | null>(null);
 
   const refreshStatus = useCallback(async () => {
     const seq = ++statusSeq.current; // only the newest response wins
@@ -191,6 +235,13 @@ export function SessionScreen({
       .listContacts()
       .then(setContacts)
       .catch(() => setContacts([]));
+  }, [api]);
+
+  useEffect(() => {
+    api
+      .getConfig()
+      .then(setConfig)
+      .catch(() => setConfig(null));
   }, [api]);
 
   useEffect(() => () => loopRef.current?.stop(), []);
@@ -219,11 +270,12 @@ export function SessionScreen({
       setBusy(false);
       return;
     }
+    audioRef.current = mic;
     const audio = mock ? createFixtureSource(mock.fixture, { phrases }) : mic;
     audioRef.current = audio;
     const location = startLocation();
     const loop: DetectionLoop = createDetectionLoop({
-      source: audio,
+      source: mic,
       evaluate: api.evaluate,
       location,
       voicedDb: mock ? undefined : started.baseline?.voiced_db,
@@ -262,7 +314,6 @@ export function SessionScreen({
             setOffline(null);
             if (loopRef.current === loop) loopRef.current = null;
             setListening(false);
-            if (e.reason === 'exhausted') setNote('Mock audio finished. Your walk stays on until you end it.');
             if (e.reason === 'protection_inactive') setNote('Your walk was ended.');
             if (e.reason === 'source_failed') api.stopSession().catch(() => {}).finally(refreshStatus);
             else refreshStatus();
@@ -338,6 +389,7 @@ export function SessionScreen({
   }
 
   const getLevel = useCallback(() => audioRef.current?.level?.() ?? null, []);
+  const getTelemetry = useCallback(() => audioRef.current?.telemetry?.() ?? null, []);
 
   const protectionOn = listening || !!status?.protection_active;
   const showCountdown = !!pending && !status?.active_alert_id;
@@ -396,6 +448,7 @@ export function SessionScreen({
                   lastCheck={lastCheck}
                   recentTranscript={recentTranscript}
                   active={protectionOn}
+                  getTelemetry={getTelemetry}
                 />
                 <Text variant="small">
                   {status?.protection_active
@@ -424,6 +477,8 @@ export function SessionScreen({
               ) : null}
             </Card>
 
+            <SecurityPhraseCard codewordSet={!!config?.codeword_set} />
+
             {/* Emergency Action Card */}
             <Card>
               <CardSection className="gap-2">
@@ -451,16 +506,6 @@ export function SessionScreen({
                 <ContactPills contacts={contacts} />
               </CardSection>
             </Card>
-
-            {/* Developer simulation panel */}
-            <DeveloperPanel
-              source={source}
-              onSourceChange={setSource}
-              phrases={phrases}
-              onPhrasesChange={setPhrases}
-              listening={listening}
-              lastCheck={lastCheck}
-            />
           </View>
 
           {/* Right Column: Panoramic Map & Safe Havens */}
@@ -537,6 +582,7 @@ export function SessionScreen({
             lastCheck={lastCheck}
             recentTranscript={recentTranscript}
             active={protectionOn}
+            getTelemetry={getTelemetry}
           />
           <Text variant="small">
             {status?.protection_active
@@ -565,6 +611,8 @@ export function SessionScreen({
         ) : null}
       </Card>
 
+      <SecurityPhraseCard codewordSet={!!config?.codeword_set} />
+
       <View className="gap-2">
         <Row className="justify-between">
           <Text variant="eyebrow">Circle</Text>
@@ -572,15 +620,6 @@ export function SessionScreen({
         </Row>
         <ContactPills contacts={contacts} />
       </View>
-
-      <DeveloperPanel
-        source={source}
-        onSourceChange={setSource}
-        phrases={phrases}
-        onPhrasesChange={setPhrases}
-        listening={listening}
-        lastCheck={lastCheck}
-      />
 
       <Button variant="link" title="Sign out" onPress={signOut} />
     </Screen>

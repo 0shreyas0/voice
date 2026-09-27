@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ComponentType, type FormEvent } from 'react';
+import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Ear, MessageSquareText, ShieldCheck, Timer } from 'lucide-react';
 import { api, errorMessage } from '@/api';
@@ -76,8 +76,13 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (session) {
+      router.replace(mode === 'signup' ? '/contacts' : '/');
+    }
+  }, [session, mode, router]);
+
   if (session) {
-    router.replace(mode === 'signup' ? '/contacts' : '/');
     return null;
   }
 

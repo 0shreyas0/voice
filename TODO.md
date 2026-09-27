@@ -146,6 +146,18 @@
 - [x] **SR.6** — Admin console full 4C redesign on Tailwind v4 + HeroUI v2.
 - [ ] **SR.7** — Run the mobile app on a real Android device: WebView map + OSM tiles, haptics, HeroUI popovers, fonts, hold-to-notify end to end.
 - [ ] **SR.8** — Exercise admin write actions (acknowledge, assign, status, rules CRUD, rollup) and the operator-role view in the new console.
+- [x] **SR.9** — Safe Havens now uses a real OpenStreetMap provider (Overpass places + OSRM foot routing, labelled straight-line fallback) on mobile and web-user, replacing the sample provider; production tile provider still open.
+
+---
+
+## Mock purge, real telemetry HUD, Safe Havens on OpenStreetMap (2026-09-27)
+
+- [x] **MP.1** — Remove `DeveloperPanel` and fixture-audio playback from mobile `SessionScreen`; microphone is the only signal source. Fixtures remain test-only. Verified web export bundles zero fixture audio.
+- [x] **MP.2** — Add Real-Time Acoustic Telemetry HUD + Security Phrase card to the mobile session screen.
+- [x] **MP.3** — Replace Safe Havens sample provider with an OpenStreetMap provider (Overpass places + OSRM foot routing, labelled straight-line fallback) on mobile and web-user; availability only from OSM tags; no fake origin.
+- [x] **MP.4** — Web-user hub: replace evaluation sandbox with a Live Acoustic Telemetry card; manual SOS sends only the real `manual_trigger` signal, no fabricated stress values.
+- [x] **MP.5** — Fix `/login` redirect-during-render warning (moved to `useEffect`) and rename mobile IntroScreen eyebrow "Sample route" → "Example walk".
+- [x] **MP.CHECKPOINT** — mobile `npm test` 33/33, `tsc --noEmit` clean both apps, web-user `next build` OK, backend `pytest -q` 494 passed / 9 skipped, `scripts/e2e_full_flow.py` PASS (SMS dry-run, Liaison fallback template), Playwright screenshots of both frontends. Known limitation: OSM/OSRM endpoints unreachable from this cloud sandbox, so the new provider is verified via unit tests only — needs an on-device check.
 - [ ] **SR.9** — Choose a production tile provider (CARTO key or other) and, if wanted, a real places/directions provider for Safe Havens.
 
 ## DSP distress engine (2026-09-28)

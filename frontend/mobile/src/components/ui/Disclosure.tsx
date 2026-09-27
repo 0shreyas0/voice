@@ -1,4 +1,4 @@
-// Collapsed-by-default section (HeroUI Native Accordion), e.g. the Developer tools on the hub.
+// Collapsed-by-default section (HeroUI Native Accordion).
 import type { ReactNode } from 'react';
 import { Accordion } from 'heroui-native';
 import { tapHaptic } from './haptics';

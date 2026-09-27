@@ -3,7 +3,7 @@
 // files and npm packages. The host passes the device location (or null) and nothing else.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowUp, CornerUpLeft, CornerUpRight, ExternalLink, Flag, Footprints, Info, LocateOff, Navigation } from 'lucide-react';
+import { ArrowUp, CornerUpLeft, CornerUpRight, ExternalLink, Flag, Footprints, LocateOff, Navigation } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { cx } from '@/components/ui/cx';
@@ -12,7 +12,6 @@ import { Select, SelectItem } from '@/components/ui/select';
 import { Eyebrow, Heading, Mono } from '@/components/ui/text';
 import { safeHavenProvider } from './config';
 import { CATEGORY_LABELS, CategoryGlyph, formatMiles, formatMinutes } from './glyphs';
-import { SAMPLE_ORIGIN } from './service';
 import type { LatLng, RouteStep, SafeHavenDestination, SafeHavenRoute } from './types';
 
 const SafeHavenMap = dynamic(() => import('./SafeHavenMap'), {
@@ -22,8 +21,13 @@ const SafeHavenMap = dynamic(() => import('./SafeHavenMap'), {
   ),
 });
 
+/** Center used only to render the map before a real device location arrives; no query is made against it. */
+const MAP_PLACEHOLDER_CENTER: LatLng = { lat: 40.7527, lng: -73.9772 };
+
+const MAP_DATA_ERROR = "Couldn't reach map data. If you're in danger, call emergency services.";
+
 export interface SafeHavenModuleProps {
-  /** Device location, or null when unavailable / denied (the module then uses SAMPLE_ORIGIN and says so). */
+  /** Device location, or null while unavailable / not yet granted. */
   userLocation: LatLng | null;
   variant?: 'full' | 'compact';
 }
@@ -75,7 +79,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function RouteDetails({ place, route, isSample }: { place: SafeHavenDestination; route: SafeHavenRoute; isSample: boolean }) {
+function RouteDetails({ place, route }: { place: SafeHavenDestination; route: SafeHavenRoute }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-start gap-3">
@@ -115,13 +119,6 @@ function RouteDetails({ place, route, isSample }: { place: SafeHavenDestination;
         </ol>
       </div>
 
-      {isSample && (
-        <p className="flex items-start gap-2 text-small text-ink-2">
-          <Info aria-hidden="true" className="mt-0.5 size-4 text-ink-3" />
-          Sample route along a simple street grid, not real walking directions.
-        </p>
-      )}
-
       <a
         href={`https://www.google.com/maps/dir/?api=1&destination=${place.coordinates.lat},${place.coordinates.lng}&travelmode=walking`}
         target="_blank"
@@ -139,10 +136,8 @@ function RouteDetails({ place, route, isSample }: { place: SafeHavenDestination;
 export default function SafeHavenModule({ userLocation, variant = 'full' }: SafeHavenModuleProps) {
   const provider = safeHavenProvider;
   const compact = variant === 'compact';
-  const originIsSample = userLocation === null;
-  const lat = userLocation?.lat ?? SAMPLE_ORIGIN.lat;
-  const lng = userLocation?.lng ?? SAMPLE_ORIGIN.lng;
-  const origin = useMemo<LatLng>(() => ({ lat, lng }), [lat, lng]);
+  const locationPending = userLocation === null;
+  const origin = useMemo<LatLng | null>(() => userLocation, [userLocation]);
 
   const [places, setPlaces] = useState<SafeHavenDestination[] | null>(null);
   const [placesError, setPlacesError] = useState(false);
@@ -151,6 +146,11 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
   const [routeError, setRouteError] = useState(false);
 
   useEffect(() => {
+    if (!origin) {
+      setPlaces(null);
+      setPlacesError(false);
+      return;
+    }
     let cancelled = false;
     provider
       .nearby(origin)
@@ -170,7 +170,8 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
   const selected = places?.find((p) => p.id === selectedId) ?? null;
 
   useEffect(() => {
-    if (!selected) return;
+    setRoute(null);
+    if (!selected || !origin) return;
     let cancelled = false;
     provider
       .route(origin, selected)
@@ -190,17 +191,13 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
   // A route for a previous selection or origin is never shown.
   const activeRoute = selected && route && route.destinationId === selected.id ? route : null;
 
-  const sampleChip = provider.isSample ? (
-    <Chip tone="sand" icon={<Info aria-hidden="true" />} title="These places and routes are generated. They are not real.">
-      Sample places
-    </Chip>
-  ) : null;
+  const liveChip = <Chip tone="accent">{`Live · ${provider.label}`}</Chip>;
 
   const map = (
     <div className={compact ? 'h-56' : 'h-[480px] 2xl:h-[580px] w-full'}>
       <SafeHavenMap
-        origin={origin}
-        originIsSample={originIsSample}
+        origin={origin ?? MAP_PLACEHOLDER_CENTER}
+        locationPending={locationPending}
         places={places ?? []}
         selectedId={selected?.id ?? null}
         route={activeRoute}
@@ -209,13 +206,19 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
     </div>
   );
 
+  const pickerPlaceholder = locationPending
+    ? 'Waiting for your location'
+    : placesError
+      ? 'Places unavailable'
+      : 'Choose a safe place';
+
   const picker = (
     <Select
       label="Walk to"
-      placeholder={placesError ? 'Places unavailable' : 'Choose a safe place'}
+      placeholder={pickerPlaceholder}
       items={places ?? []}
-      isLoading={!places && !placesError}
-      isDisabled={placesError}
+      isLoading={!locationPending && !places && !placesError}
+      isDisabled={locationPending || placesError}
       selectedKeys={selected ? [selected.id] : []}
       disallowEmptySelection={!!selected}
       onSelectionChange={(keys) => {
@@ -245,24 +248,19 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
     </Select>
   );
 
-  const sampleLocationNote = originIsSample ? (
+  const locationPendingNote = locationPending ? (
     <p className="flex items-start gap-2 text-small text-ink-2">
       <LocateOff aria-hidden="true" className="mt-0.5 size-4 text-ink-3" />
-      <span>
-        <span className="font-medium text-ink">Sample location.</span> Your device location isn&apos;t available, so
-        this starts from Midtown Manhattan.
-      </span>
+      <span>Waiting for your location to find nearby safe havens…</span>
     </p>
   ) : null;
 
   const errors = (
     <>
-      {placesError && <Notice tone="sand" title="Couldn't load nearby places">Try again in a moment.</Notice>}
-      {routeError && selected && !activeRoute && <Notice tone="sand" title="Couldn't plan a walking route to this place" />}
+      {placesError && <Notice tone="sand" title={MAP_DATA_ERROR} />}
+      {routeError && selected && !activeRoute && <Notice tone="sand" title={MAP_DATA_ERROR} />}
     </>
   );
-
-  const description = provider.isSample ? 'Invented places for demonstration. None of them are real.' : undefined;
 
   if (compact) {
     return (
@@ -270,9 +268,8 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
         <CardHeader
           titleId="safe-havens-compact-title"
           eyebrow="Safe havens"
-          title="Nearest safe places"
-          description={description}
-          actions={sampleChip}
+          title="Safe Havens Nearby"
+          actions={liveChip}
         />
         <div className="flex flex-col gap-4 px-2 pt-4">{map}</div>
         <CardBody className="flex flex-col gap-4">
@@ -285,7 +282,7 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
               <Mono>{formatMiles(activeRoute.straightMiles, 2)}</Mono> straight line
             </p>
           )}
-          {sampleLocationNote}
+          {locationPendingNote}
           {errors}
         </CardBody>
       </Card>
@@ -295,11 +292,11 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
   return (
     <div className="grid gap-6 lg:grid-cols-5 lg:gap-8">
       <Card as="section" aria-labelledby="safe-havens-title" className="lg:col-span-3">
-        <CardHeader titleId="safe-havens-title" eyebrow="Safe havens" title="Nearby safe places" description={description} actions={sampleChip} />
+        <CardHeader titleId="safe-havens-title" eyebrow="Safe havens" title="Safe Havens Nearby" actions={liveChip} />
         <div className="px-2 pt-4">{map}</div>
         <CardBody className="flex flex-col gap-4">
           {picker}
-          {sampleLocationNote}
+          {locationPendingNote}
           {errors}
         </CardBody>
       </Card>
@@ -308,7 +305,7 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
         <CardHeader titleId="safe-havens-route-title" eyebrow="Walking route" title={selected ? 'Your way there' : 'Pick a place'} />
         <CardBody>
           {activeRoute && selected ? (
-            <RouteDetails place={selected} route={activeRoute} isSample={provider.isSample} />
+            <RouteDetails place={selected} route={activeRoute} />
           ) : (
             <p className="text-medium text-ink-2">
               Choose a place from the list under the map, or select a marker, to see the walking time, distance and

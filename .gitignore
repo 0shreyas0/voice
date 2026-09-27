@@ -147,3 +147,4 @@ docker-compose.override.yml
 scratch/
 .impeccable/
 frontend/web-*-next/
+dump.rdb
