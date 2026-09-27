@@ -1,6 +1,6 @@
 # SilentSignal
 
-Non-verbal distress detection (problem PSWB-03). During a protected session the app listens for vocal stress,
+Non-verbal distress detection (problem PSWB-03). During a protected session the app listens for vocal stress,,
 breathing irregularity, prolonged silence and a pre-set code word. When several signals agree — or the code word
 is spoken — a deterministic fusion engine starts a silent cancel window, then texts the user's trusted contacts.
 No LLM can fire an alert; LLMs only word messages (with a template fallback), summarize history, and help set up.
