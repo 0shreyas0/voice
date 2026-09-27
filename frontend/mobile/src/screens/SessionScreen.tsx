@@ -5,8 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { ApiError, type ApiClient, type Config, type Contact, type Status, type User } from '../api/client';
-import { ApiError, type ApiClient, type Contact, type SessionStart, type Status, type User } from '../api/client';
+import { ApiError, type ApiClient, type Config, type Contact, type SessionStart, type Status, type User } from '../api/client';
 import { notifyCircle } from '../api/notifyCircle';
 import { useMicSource } from '../audio/useMicSource';
 import {
@@ -21,8 +20,6 @@ import {
 import { Button, Card, CardSection, IconButton, Note, Row, Screen, Text, ThemeToggle, useResponsive } from '../components/ui';
 import { SlidersHorizontal } from '../components/ui/icons';
 import { loadCalibration } from '../detection/calibrationStore';
-import { createFixtureSource, DEFAULT_MOCK_PHRASES } from '../detection/fixtureSource';
-import { FIXTURES } from '../detection/fixtures';
 import { createDetectionLoop, type AudioSource, type DetectionLoop } from '../detection/loop';
 import { startLocation } from '../location';
 import { SafeHavenModule } from '../plugins/safe_havens';
@@ -257,9 +254,7 @@ export function SessionScreen({
     setError('');
     setLoopError('');
     setNote('');
-    const mock = FIXTURES.find((f) => f.fixture.name === source);
-    // The calm-voice calibration describes the user's own voice, so it only goes with the real microphone.
-    const calibration = mock ? null : loadCalibration();
+    const calibration = loadCalibration();
     let started: SessionStart;
     try {
       started = await api.startSession(
@@ -271,15 +266,13 @@ export function SessionScreen({
       return;
     }
     audioRef.current = mic;
-    const audio = mock ? createFixtureSource(mock.fixture, { phrases }) : mic;
-    audioRef.current = audio;
     const location = startLocation();
     const loop: DetectionLoop = createDetectionLoop({
       source: mic,
       evaluate: api.evaluate,
       location,
-      voicedDb: mock ? undefined : started.baseline?.voiced_db,
-      phrases: mock ? phrases : started.keywords,
+      voicedDb: started.baseline?.voiced_db,
+      phrases: started.keywords,
       onEvent: (e) => {
         switch (e.type) {
           case 'evaluated':
@@ -389,7 +382,7 @@ export function SessionScreen({
   }
 
   const getLevel = useCallback(() => audioRef.current?.level?.() ?? null, []);
-  const getTelemetry = useCallback(() => audioRef.current?.telemetry?.() ?? null, []);
+  const getTelemetry = useCallback(() => (audioRef.current as any)?.telemetry?.() ?? null, []);
 
   const protectionOn = listening || !!status?.protection_active;
   const showCountdown = !!pending && !status?.active_alert_id;

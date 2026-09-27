@@ -6,7 +6,18 @@ export type ContactRole = 'primary' | 'secondary' | 'workplace' | 'other';
 
 export interface User { id: string; email: string; name: string }
 export interface AuthResponse { access_token: string; token_type: string; user: User }
-export interface Contact { id: string; name: string; phone: string; role: ContactRole | null; priority_order: number; created_at: string }
+export interface Contact {
+  id: string;
+  name: string;
+  phone: string;
+  role: ContactRole | null;
+  priority_order: number;
+  is_verified?: boolean;
+  verified_at?: string | null;
+  created_at: string;
+  otp_sent?: boolean;
+  debug_otp?: string | null;
+}
 export interface Config {
   codeword_set: boolean;
   cancelword_set: boolean;
@@ -153,6 +164,10 @@ export function createApiClient(opts: ClientOptions) {
     listContacts: (): Promise<Contact[]> => api('GET', '/api/contacts'),
     addContact: (c: { name: string; phone: string; role?: ContactRole }): Promise<Contact> => api('POST', '/api/contacts', c),
     deleteContact: (id: string): Promise<null> => api('DELETE', `/api/contacts/${encodeURIComponent(id)}`),
+    sendContactOtp: (id: string): Promise<{ otp_sent: boolean; debug_otp?: string | null }> =>
+      api('POST', `/api/contacts/${encodeURIComponent(id)}/send-otp`),
+    verifyContactOtp: (id: string, otp: string): Promise<{ verified: boolean; contact: Contact }> =>
+      api('POST', `/api/contacts/${encodeURIComponent(id)}/verify-otp`, { otp }),
     getConfig: (): Promise<Config> => api('GET', '/api/config'),
     setCodeword: (phrase: string): Promise<Config> => api('PUT', '/api/config/codeword', { phrase }),
     setCancelword: (phrase: string): Promise<Config> => api('PUT', '/api/config/cancelword', { phrase }),

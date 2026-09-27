@@ -170,6 +170,152 @@ function CalmVoiceCard() {
   );
 }
 
+function CircleCard({
+  contacts,
+  name,
+  setName,
+  phone,
+  setPhone,
+  role,
+  setRole,
+  contactBusy,
+  contactError,
+  addContact,
+  removeContact,
+  verifyingContact,
+  setVerifyingContact,
+  otpCode,
+  setOtpCode,
+  otpBusy,
+  otpError,
+  otpNotice,
+  setOtpNotice,
+  handleVerifyOtp,
+  handleResendOtp,
+}: {
+  contacts: Contact[];
+  name: string;
+  setName: (v: string) => void;
+  phone: string;
+  setPhone: (v: string) => void;
+  role: ContactRole;
+  setRole: (r: ContactRole) => void;
+  contactBusy: boolean;
+  contactError: string;
+  addContact: () => Promise<void>;
+  removeContact: (id: string) => Promise<void>;
+  verifyingContact: Contact | null;
+  setVerifyingContact: (c: Contact | null) => void;
+  otpCode: string;
+  setOtpCode: (v: string) => void;
+  otpBusy: boolean;
+  otpError: string;
+  otpNotice: string;
+  setOtpNotice: (v: string) => void;
+  handleVerifyOtp: () => Promise<void>;
+  handleResendOtp: () => Promise<void>;
+}) {
+  return (
+    <Card>
+      <CardSection className="gap-3">
+        <Row className="justify-between items-center">
+          <Text variant="h3">Circle</Text>
+          <Text variant="mono">{`${contacts.length} ${contacts.length === 1 ? 'person' : 'people'}`}</Text>
+        </Row>
+        {contacts.length === 0 ? <Text variant="small">No one yet. Add someone you trust.</Text> : null}
+        {contacts.map((c) => (
+          <View key={c.id} className="gap-3">
+            <Row className="gap-3 items-center">
+              <View className="flex-1 gap-0.5">
+                <Row className="items-center gap-2">
+                  <Text variant="label">{c.name}</Text>
+                  {c.is_verified ? (
+                    <Chip label="Verified" tone="accent" />
+                  ) : (
+                    <Chip label="Unverified" tone="sand" />
+                  )}
+                </Row>
+                <Text variant="mono">{c.phone}</Text>
+              </View>
+              {!c.is_verified ? (
+                <Button
+                  size="md"
+                  variant="secondary"
+                  title="Verify OTP"
+                  onPress={() => {
+                    setVerifyingContact(c);
+                    if (c.debug_otp) setOtpCode(c.debug_otp);
+                    setOtpNotice(`Enter the 6-digit code sent to ${c.phone}`);
+                  }}
+                />
+              ) : null}
+              <Chip label={ROLES.find((r) => r.value === c.role)?.label ?? 'Other'} />
+              <IconButton icon={X} label={`Remove ${c.name}`} onPress={() => removeContact(c.id)} tone="ink-3" />
+            </Row>
+            <Hairline />
+          </View>
+        ))}
+
+        {verifyingContact ? (
+          <View className="p-3.5 rounded-xl bg-surface-muted border border-hairline-strong gap-2.5 my-1">
+            <Row className="justify-between items-center">
+              <Text variant="h3">{`Verify ${verifyingContact.name}`}</Text>
+              <IconButton icon={X} label="Close" onPress={() => setVerifyingContact(null)} tone="ink-3" />
+            </Row>
+            <Text variant="small">
+              {`Recipient receives a 6-digit confirmation code at ${verifyingContact.phone}. Enter it here to authorize emergency alerts.`}
+            </Text>
+            {otpNotice ? <Note tone="accent">{otpNotice}</Note> : null}
+            <Field
+              label="6-Digit Verification Code"
+              value={otpCode}
+              onChangeText={setOtpCode}
+              keyboardType="number-pad"
+              error={otpError}
+              hint="Recipient must share this code to confirm consent"
+            />
+            <Row className="gap-2 pt-1">
+              <Button
+                className="flex-1"
+                size="md"
+                title="Confirm & Verify"
+                onPress={handleVerifyOtp}
+                busy={otpBusy}
+                disabled={!otpCode.trim()}
+              />
+              <Button
+                variant="secondary"
+                size="md"
+                title="Resend Code"
+                onPress={handleResendOtp}
+                busy={otpBusy}
+              />
+            </Row>
+          </View>
+        ) : null}
+
+        <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
+        <Field
+          label="Phone"
+          hint="International format, e.g. +15555550100"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+        />
+        <Segmented options={ROLES} value={role} onChange={setRole} />
+        <Note tone="invalid">{contactError}</Note>
+      </CardSection>
+      <Button
+        nested
+        title="Add to circle"
+        onPress={addContact}
+        busy={contactBusy}
+        disabled={!name.trim() || !phone.trim()}
+      />
+    </Card>
+  );
+}
+
 export function SetupFormScreen({
   api,
   notice,
@@ -190,6 +336,12 @@ export function SetupFormScreen({
   const [contactError, setContactError] = useState('');
   const [sensitivityError, setSensitivityError] = useState('');
 
+  const [verifyingContact, setVerifyingContact] = useState<Contact | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [otpNotice, setOtpNotice] = useState('');
+
   const load = useCallback(async () => {
     try {
       const [cfg, list] = await Promise.all([api.getConfig(), api.listContacts()]);
@@ -209,14 +361,63 @@ export function SetupFormScreen({
     setContactBusy(true);
     setContactError('');
     try {
-      await api.addContact({ name: name.trim(), phone: phone.trim(), role });
+      const created = await api.addContact({ name: name.trim(), phone: phone.trim(), role });
       setName('');
       setPhone('');
-      setContacts(await api.listContacts());
+      const updated = await api.listContacts();
+      setContacts(updated);
+      if (!created.is_verified) {
+        setVerifyingContact(created);
+        if (created.debug_otp) {
+          setOtpCode(created.debug_otp);
+          setOtpNotice(`Sandbox code: ${created.debug_otp}`);
+        } else {
+          setOtpNotice(`Verification SMS sent to ${created.phone}`);
+        }
+      }
     } catch (e) {
       setContactError(message(e));
     } finally {
       setContactBusy(false);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    if (!verifyingContact || !otpCode.trim()) return;
+    setOtpBusy(true);
+    setOtpError('');
+    try {
+      const res = await api.verifyContactOtp(verifyingContact.id, otpCode.trim());
+      if (res.verified) {
+        setVerifyingContact(null);
+        setOtpCode('');
+        setOtpNotice('');
+        setContacts(await api.listContacts());
+      }
+    } catch (e) {
+      setOtpError(message(e));
+    } finally {
+      setOtpBusy(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    if (!verifyingContact) return;
+    setOtpBusy(true);
+    setOtpError('');
+    setOtpNotice('');
+    try {
+      const res = await api.sendContactOtp(verifyingContact.id);
+      if (res.debug_otp) {
+        setOtpCode(res.debug_otp);
+        setOtpNotice(`Sandbox code: ${res.debug_otp}`);
+      } else {
+        setOtpNotice(`Verification SMS resent to ${verifyingContact.phone}`);
+      }
+    } catch (e) {
+      setOtpError(message(e));
+    } finally {
+      setOtpBusy(false);
     }
   }
 
@@ -225,6 +426,9 @@ export function SetupFormScreen({
     try {
       await api.deleteContact(id);
       setContacts(await api.listContacts());
+      if (verifyingContact?.id === id) {
+        setVerifyingContact(null);
+      }
     } catch (e) {
       setContactError(message(e));
     }
@@ -261,45 +465,29 @@ export function SetupFormScreen({
         <View className="flex-row items-start gap-8 w-full pt-2">
           {/* Left Column: Circle & Contacts */}
           <View className="flex-1 gap-4">
-            <Card>
-              <CardSection className="gap-3">
-                <Row className="justify-between">
-                  <Text variant="h3">Circle</Text>
-                  <Text variant="mono">{`${contacts.length} ${contacts.length === 1 ? 'person' : 'people'}`}</Text>
-                </Row>
-                {contacts.length === 0 ? <Text variant="small">No one yet. Add someone you trust.</Text> : null}
-                {contacts.map((c) => (
-                  <View key={c.id} className="gap-3">
-                    <Row className="gap-3">
-                      <View className="flex-1 gap-0.5">
-                        <Text variant="label">{c.name}</Text>
-                        <Text variant="mono">{c.phone}</Text>
-                      </View>
-                      <Chip label={ROLES.find((r) => r.value === c.role)?.label ?? 'Other'} />
-                      <IconButton icon={X} label={`Remove ${c.name}`} onPress={() => removeContact(c.id)} tone="ink-3" />
-                    </Row>
-                    <Hairline />
-                  </View>
-                ))}
-                <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
-                <Field
-                  label="Phone"
-                  hint="International format, e.g. +15555550100"
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                />
-                <Segmented options={ROLES} value={role} onChange={setRole} />
-                <Note tone="invalid">{contactError}</Note>
-              </CardSection>
-              <Button
-                nested
-                title="Add to circle"
-                onPress={addContact}
-                busy={contactBusy}
-                disabled={!name.trim() || !phone.trim()}
-              />
-            </Card>
+            <CircleCard
+              contacts={contacts}
+              name={name}
+              setName={setName}
+              phone={phone}
+              setPhone={setPhone}
+              role={role}
+              setRole={setRole}
+              contactBusy={contactBusy}
+              contactError={contactError}
+              addContact={addContact}
+              removeContact={removeContact}
+              verifyingContact={verifyingContact}
+              setVerifyingContact={setVerifyingContact}
+              otpCode={otpCode}
+              setOtpCode={setOtpCode}
+              otpBusy={otpBusy}
+              otpError={otpError}
+              otpNotice={otpNotice}
+              setOtpNotice={setOtpNotice}
+              handleVerifyOtp={handleVerifyOtp}
+              handleResendOtp={handleResendOtp}
+            />
           </View>
 
           {/* Right Column: Code Words & Sensitivity */}
@@ -343,45 +531,29 @@ export function SetupFormScreen({
       {notice ? <Text variant="body">{notice}</Text> : null}
       <Note tone="invalid">{loadError}</Note>
 
-      <Card>
-        <CardSection className="gap-3">
-          <Row className="justify-between">
-            <Text variant="h3">Circle</Text>
-            <Text variant="mono">{`${contacts.length} ${contacts.length === 1 ? 'person' : 'people'}`}</Text>
-          </Row>
-          {contacts.length === 0 ? <Text variant="small">No one yet. Add someone you trust.</Text> : null}
-          {contacts.map((c) => (
-            <View key={c.id} className="gap-3">
-              <Row className="gap-3">
-                <View className="flex-1 gap-0.5">
-                  <Text variant="label">{c.name}</Text>
-                  <Text variant="mono">{c.phone}</Text>
-                </View>
-                <Chip label={ROLES.find((r) => r.value === c.role)?.label ?? 'Other'} />
-                <IconButton icon={X} label={`Remove ${c.name}`} onPress={() => removeContact(c.id)} tone="ink-3" />
-              </Row>
-              <Hairline />
-            </View>
-          ))}
-          <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
-          <Field
-            label="Phone"
-            hint="International format, e.g. +15555550100"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
-          <Segmented options={ROLES} value={role} onChange={setRole} />
-          <Note tone="invalid">{contactError}</Note>
-        </CardSection>
-        <Button
-          nested
-          title="Add to circle"
-          onPress={addContact}
-          busy={contactBusy}
-          disabled={!name.trim() || !phone.trim()}
-        />
-      </Card>
+      <CircleCard
+        contacts={contacts}
+        name={name}
+        setName={setName}
+        phone={phone}
+        setPhone={setPhone}
+        role={role}
+        setRole={setRole}
+        contactBusy={contactBusy}
+        contactError={contactError}
+        addContact={addContact}
+        removeContact={removeContact}
+        verifyingContact={verifyingContact}
+        setVerifyingContact={setVerifyingContact}
+        otpCode={otpCode}
+        setOtpCode={setOtpCode}
+        otpBusy={otpBusy}
+        otpError={otpError}
+        otpNotice={otpNotice}
+        setOtpNotice={setOtpNotice}
+        handleVerifyOtp={handleVerifyOtp}
+        handleResendOtp={handleResendOtp}
+      />
 
       <PhraseEditor
         label="Code word"

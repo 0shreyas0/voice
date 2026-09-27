@@ -5,7 +5,7 @@ from user_backend import repo
 
 from .conftest import unique_phone
 
-CONTACT_KEYS = {"id", "name", "phone", "role", "priority_order", "created_at"}
+CONTACT_KEYS = {"id", "name", "phone", "role", "priority_order", "is_verified", "verified_at", "created_at", "otp_sent", "debug_otp"}
 
 
 def add(client, user, **fields):
@@ -89,3 +89,32 @@ def test_delete_contact_that_has_a_dispatch_keeps_history(client, user):
     assert kept["id"] == str(dispatch["id"])
     assert kept["contact_id"] is None and kept["contact_name"] is None
     assert kept["message_sent"] == "msg"
+ 
+ 
+def test_contact_otp_verification_flow(client, user):
+    r = add(client, user, name="Verified Contact", phone="+1 (555) 555-0199")
+    assert r.status_code == 201
+    contact = r.json()
+    assert contact["is_verified"] is False
+    assert contact["otp_sent"] is True
+
+    # Bad OTP -> 400
+    bad_res = client.post(f"/api/contacts/{contact['id']}/verify-otp", headers=user["headers"], json={"otp": "000000"})
+    assert bad_res.status_code == 400
+
+    # Resend OTP
+    resend = client.post(f"/api/contacts/{contact['id']}/send-otp", headers=user["headers"]).json()
+    assert resend["otp_sent"] is True
+
+    # Get OTP from Redis
+    from user_backend.db.database import get_redis
+    otp = get_redis().get(f"ss:contact_otp:{contact['id']}")
+    assert otp is not None
+
+    # Correct OTP -> 200 and verified
+    good_res = client.post(f"/api/contacts/{contact['id']}/verify-otp", headers=user["headers"], json={"otp": otp})
+    assert good_res.status_code == 200
+    verified_data = good_res.json()
+    assert verified_data["verified"] is True
+    assert verified_data["contact"]["is_verified"] is True
+    assert verified_data["contact"]["verified_at"] is not None

@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS trusted_contacts (
     phone TEXT NOT NULL,
     role TEXT CHECK (role IN ('primary','secondary','workplace','other')),
     priority_order INT DEFAULT 0,
+    is_verified BOOLEAN DEFAULT false,
+    verified_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT now(),
     UNIQUE (user_id, phone)
 );

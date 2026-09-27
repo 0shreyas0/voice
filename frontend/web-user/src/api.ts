@@ -38,7 +38,11 @@ export interface Contact {
   phone: string;
   role: ContactRole | null;
   priority_order: number;
+  is_verified?: boolean;
+  verified_at?: string | null;
   created_at: string;
+  otp_sent?: boolean;
+  debug_otp?: string | null;
 }
 
 export interface NewContact {
@@ -286,6 +290,10 @@ export const api = {
   listContacts: () => request<Contact[]>('GET', '/api/contacts'),
   addContact: (body: NewContact) => request<Contact>('POST', '/api/contacts', { body }),
   deleteContact: (contactId: string) => request<void>('DELETE', `/api/contacts/${id(contactId)}`),
+  sendContactOtp: (contactId: string) =>
+    request<{ otp_sent: boolean; debug_otp?: string | null }>('POST', `/api/contacts/${id(contactId)}/send-otp`),
+  verifyContactOtp: (contactId: string, otp: string) =>
+    request<{ verified: boolean; contact: Contact }>('POST', `/api/contacts/${id(contactId)}/verify-otp`, { body: { otp } }),
 
   getConfig: () => request<SafetyConfig>('GET', '/api/config'),
   setCodeword: (phrase: string) => request<SafetyConfig>('PUT', '/api/config/codeword', { body: { phrase } }),

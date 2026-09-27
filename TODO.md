@@ -36,6 +36,7 @@
 - [x] **B.2** — Implement `POST /api/auth/login`. Tests: valid login returns token, wrong password returns 4xx.
 - [x] **B.3** — Implement auth middleware. Tests: no token → 401, invalid token → 401, valid token → passes.
 - [x] **B.4** — Implement `GET /api/contacts`, `POST /api/contacts`, `DELETE /api/contacts/{id}`. Test: user A cannot delete user B's contact (ownership scoping test — write it explicitly).
+- [x] **B.4.1** — Implement recipient OTP verification for trusted emergency contacts (`POST /api/contacts/{id}/send-otp`, `POST /api/contacts/{id}/verify-otp`). Ensure unverified contacts require recipient OTP consent before alert dispatch.
 - [x] **B.5** — Implement `user_backend/services/collision_check.py` as a pure function. Unit tests: exact match → fail, phonetic match → fail (use Soundex/Metaphone or simple edit-distance), generic word ("help") → fail, valid distinct pair → pass.
 - [x] **B.6** — Wire `collision_check` into `PUT /api/config/codeword` and `PUT /api/config/cancelword`. Test: colliding pair → 4xx with reason string (not silent failure).
 - [x] **B.7** — Implement `PUT /api/config/sensitivity`. Test: value outside enum → 4xx.

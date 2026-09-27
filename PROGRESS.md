@@ -64,6 +64,7 @@
 - [x] B.5 — Wire collision-check into PUT /api/config/codeword and /cancelword; test 4xx on collision (M7)
 - [x] B.6 — Implement PUT /api/config/sensitivity (M6)
 - [x] B.7 — Implement POST/GET /api/alerts, GET /api/alerts/{id}, pagination; test with fixture rows (M8)
+- [x] B.8 — Recipient OTP verification for emergency contacts (`is_verified`, `POST /api/contacts/{id}/send-otp`, `POST /api/contacts/{id}/verify-otp`) with mobile UI inline verification flow.
 
 ### Checkpoint
 > Full auth → contacts → config → alerts flow via script, no manual DB edits.

@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from user_backend.db.database import get_conn
 from user_backend.services.collision_check import collision_check
 
-CONTACT_COLUMNS = "id, name, phone, role, priority_order, created_at"
+CONTACT_COLUMNS = "id, name, phone, role, priority_order, is_verified, verified_at, created_at"
 # Fields of the API `Alert` object (CONTRACTS §2). Repo rows also carry user_id.
 ALERT_FIELDS = (
     "id", "triggered_at", "resolved_at", "resolution", "resolution_method", "confidence_breakdown",
@@ -111,6 +111,20 @@ def create_contact(user_id, name: str, phone: str, role: str, priority_order: in
             RETURNING {CONTACT_COLUMNS}
             """,
             (user_id, name, phone, role, priority_order),
+        ).fetchone()
+
+
+def verify_contact(user_id, contact_id) -> dict | None:
+    """Marks a contact as verified. None if missing or not owned by user."""
+    with get_conn() as conn:
+        return conn.execute(
+            f"""
+            UPDATE trusted_contacts
+            SET is_verified = true, verified_at = now()
+            WHERE id = %s AND user_id = %s
+            RETURNING {CONTACT_COLUMNS}
+            """,
+            (contact_id, user_id),
         ).fetchone()
 
 
