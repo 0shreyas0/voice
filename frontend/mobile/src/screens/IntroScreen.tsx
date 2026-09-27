@@ -38,7 +38,7 @@ export function IntroScreen({ onCreateAccount, onLogIn }: { onCreateAccount: () 
                 <RouteMotif height={300} />
               </View>
               <Row className="justify-between px-3 pb-2 pt-3">
-                <Text variant="eyebrow">Sample route</Text>
+                <Text variant="eyebrow">Example walk</Text>
                 <Text variant="mono">0.4 mi · 8 min</Text>
               </Row>
             </Card>
@@ -70,7 +70,7 @@ export function IntroScreen({ onCreateAccount, onLogIn }: { onCreateAccount: () 
           <RouteMotif height={208} />
         </View>
         <Row className="justify-between px-3 pb-2 pt-3">
-          <Text variant="eyebrow">Sample route</Text>
+          <Text variant="eyebrow">Example walk</Text>
           <Text variant="mono">0.4 mi · 8 min</Text>
         </Row>
       </Card>

@@ -7,10 +7,10 @@ import TrainFront, { __iconData as trainData } from 'lucide-react-native/icons/t
 import type { SafeHavenCategory } from './types';
 
 export const CATEGORY: Record<SafeHavenCategory, { icon: LucideIcon; data: LucideIconData; label: string }> = {
-  police: { icon: ShieldCheck, data: shieldData, label: 'Police' },
+  police: { icon: ShieldCheck, data: shieldData, label: 'Police station' },
   hospital: { icon: Hospital, data: hospitalData, label: 'Hospital' },
-  transit: { icon: TrainFront, data: trainData, label: 'Transit' },
-  shelter: { icon: Building, data: buildingData, label: 'Staffed building' },
+  transit: { icon: TrainFront, data: trainData, label: 'Transit station' },
+  shelter: { icon: Building, data: buildingData, label: 'Fire station' },
 };
 
 const escape = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

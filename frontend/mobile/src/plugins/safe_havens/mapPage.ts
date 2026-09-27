@@ -13,7 +13,10 @@ export type MapState = {
   type: 'state';
   dark: boolean;
   colors: MapColors;
-  user: [number, number];
+  /** The real device location, or null while it hasn't arrived yet — no marker is drawn for it then. */
+  user: [number, number] | null;
+  /** Viewport center only; used to frame the map before a real fix arrives. Never rendered as a marker. */
+  center: [number, number];
   places: { id: string; lat: number; lng: number; selected: boolean; glyph: string }[];
   route: [number, number][] | null;
   /** The map re-frames only when this changes (selection / origin), not on theme or style updates. */
@@ -23,19 +26,21 @@ export type MapState = {
 export type MapMessage = { type: 'ready' } | { type: 'offline' };
 
 export function buildMapState(opts: {
-  user: LatLng;
+  user: LatLng | null;
+  center: LatLng;
   places: SafeHavenDestination[];
   selectedId: string | null;
   route: LatLng[] | null;
   dark: boolean;
   colors: MapColors;
 }): MapState {
-  const { user, places, selectedId, route, dark, colors } = opts;
+  const { user, center, places, selectedId, route, dark, colors } = opts;
   return {
     type: 'state',
     dark,
     colors,
-    user: [user.lat, user.lng],
+    user: user ? [user.lat, user.lng] : null,
+    center: [center.lat, center.lng],
     places: places.map((p) => ({
       id: p.id,
       lat: p.coordinates.lat,
@@ -44,7 +49,7 @@ export function buildMapState(opts: {
       glyph: glyphSvg(p.category, p.id === selectedId ? colors.route : colors.glyph),
     })),
     route: route && route.length > 1 ? route.map((p) => [p.lat, p.lng]) : null,
-    fitKey: `${selectedId ?? '*'}|${route?.length ?? 0}|${user.lat.toFixed(4)},${user.lng.toFixed(4)}|${places.length}`,
+    fitKey: `${selectedId ?? '*'}|${route?.length ?? 0}|${center.lat.toFixed(4)},${center.lng.toFixed(4)}|${places.length}`,
   };
 }
 
@@ -92,8 +97,13 @@ export const MAP_HTML = `<!doctype html>
       html: '<div class="ss-u"><i style="background:' + s.colors.route + '"></i>' +
             '<b style="background:' + s.colors.route + ';border-color:' + s.colors.surface + '"></b></div>'
     });
-    if (!userMarker) userMarker = L.marker(s.user, { icon: uIcon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
-    else { userMarker.setLatLng(s.user); userMarker.setIcon(uIcon); }
+    if (s.user) {
+      if (!userMarker) userMarker = L.marker(s.user, { icon: uIcon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+      else { userMarker.setLatLng(s.user); userMarker.setIcon(uIcon); }
+    } else if (userMarker) {
+      map.removeLayer(userMarker);
+      userMarker = null;
+    }
 
     places.clearLayers();
     for (var i = 0; i < s.places.length; i++) {
@@ -112,7 +122,7 @@ export const MAP_HTML = `<!doctype html>
     if (s.fitKey !== lastFit) {
       var first = lastFit === null;
       lastFit = s.fitKey;
-      var pts = s.route ? s.route.slice() : [s.user];
+      var pts = s.route ? s.route.slice() : [s.center];
       if (!s.route) for (var j = 0; j < s.places.length; j++) pts.push([s.places[j].lat, s.places[j].lng]);
       map.fitBounds(L.latLngBounds(pts), { padding: [28, 28], maxZoom: 17, animate: !first });
     }
