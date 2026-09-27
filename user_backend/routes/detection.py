@@ -1,23 +1,29 @@
 """Detection entry point (CONTRACTS §2.2): protection session + evaluate.
 
+/session/start optionally takes a calm-speech calibration clip -> compute_baseline(), stored in
+ss:baseline:{user_id} (TTL BASELINE_TTL_SECONDS, deleted by /session/stop).
+
 /evaluate, in order:
 1. pending alert + cancel word in transcript -> resolve it cancelled/cancelword, trigger=false
-2. amplitude_db -> extract_features(); explicitly supplied stress/breathing/silence win
+2. amplitude_db -> extract_features() with the stored baseline, ambient_floor_db and f0_hz;
+   explicitly supplied stress/breathing/silence win
 3. codeword_used = phrase_in_transcript(codeword, transcript); manual_trigger passed through
 4. fuse(signals, sensitivity_level)   (deterministic, no LLM)
 5. trigger -> alert_trigger.handle_trigger (dedupes against a pending/active alert)
 """
 import json
 from datetime import datetime, timezone
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, FiniteFloat
 
 from user_backend import repo
 from user_backend.auth import CurrentUser, get_current_user
 from user_backend.db.database import get_redis
 from user_backend.services import alert_trigger
 from user_backend.services.audio_features import extract_features
+from user_backend.services.calibration import compute_baseline
 from user_backend.services.fusion_engine import fuse
 from user_backend.services.phrase_match import phrase_in_transcript
 
@@ -32,6 +38,19 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/detection", tags=["detection"])
 
+BASELINE_TTL_SECONDS = 7200
+
+Hz = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+def baseline_key(user_id) -> str:
+    return f"ss:baseline:{user_id}"
+
+
+class SessionStartIn(BaseModel):
+    calibration_db: list[FiniteFloat] | None = Field(default=None, max_length=2000)
+    calibration_f0_hz: list[FiniteFloat] | None = Field(default=None, max_length=2000)
+
 
 class EvaluateIn(BaseModel):
     stress: float | None = Field(default=None, allow_inf_nan=False)
@@ -39,6 +58,8 @@ class EvaluateIn(BaseModel):
     silence_seconds: float | None = Field(default=None, allow_inf_nan=False)
     amplitude_db: list[float] | None = Field(default=None, max_length=20_000)
     frame_ms: int | None = Field(default=None, gt=0)
+    ambient_floor_db: float | None = Field(default=None, ge=-160, le=0, allow_inf_nan=False)
+    f0_hz: list[Hz] | None = Field(default=None, max_length=20_000)
     transcript: str | None = Field(default=None, max_length=10_000)
     audio_base64: str | None = Field(default=None)
     location_lat: float | None = Field(default=None, ge=-90, le=90)
@@ -77,17 +98,28 @@ def _response(**fields) -> dict:
 
 
 @router.post("/session/start")
-def start_session(user: CurrentUser = Depends(get_current_user)):
+def start_session(body: SessionStartIn | None = None, user: CurrentUser = Depends(get_current_user)):
     r = get_redis()
     key = alert_trigger.protection_key(user.id)
     r.set(key, json.dumps({"started_at": datetime.now(timezone.utc).isoformat()}), nx=True)  # keep original start
-    return {"protection_active": True, "protection_started_at": json.loads(r.get(key))["started_at"]}
+    if body is not None and body.calibration_db is not None:
+        baseline = compute_baseline(body.calibration_db, body.calibration_f0_hz)
+        r.set(baseline_key(user.id), json.dumps(baseline), ex=BASELINE_TTL_SECONDS)
+    stored = r.get(baseline_key(user.id))
+    config = repo.get_safety_config(user.id) or {}
+    return {
+        "protection_active": True,
+        "protection_started_at": json.loads(r.get(key))["started_at"],
+        "baseline": json.loads(stored) if stored else None,
+        # plaintext (locked decision) so the phone can spot the code word on-device when offline
+        "keywords": {"codeword": config.get("codeword"), "cancelword": config.get("cancelword")},
+    }
 
 
 @router.post("/session/stop")
 def stop_session(user: CurrentUser = Depends(get_current_user)):
     # Stopping protection does not cancel an alert that is already counting down or dispatched.
-    get_redis().delete(alert_trigger.protection_key(user.id))
+    get_redis().delete(alert_trigger.protection_key(user.id), baseline_key(user.id))
     return {"protection_active": False}
 
 
@@ -97,6 +129,8 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
         raise HTTPException(status_code=409, detail="protection session not active")
     if body.amplitude_db is not None and body.frame_ms is None:
         raise HTTPException(status_code=422, detail="frame_ms is required with amplitude_db")
+    if body.f0_hz is not None and (body.amplitude_db is None or len(body.f0_hz) != len(body.amplitude_db)):
+        raise HTTPException(status_code=422, detail="f0_hz needs amplitude_db of the same length")
     config = repo.get_safety_config(user.id) or {}
     transcript = body.transcript or ""
     if not transcript and body.audio_base64:
@@ -113,7 +147,11 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
             return _response(cancelled_alert_id=pending_id)
 
     # 2. signals: server-side features from the envelope, explicit fields win
-    signals = extract_features(body.amplitude_db, body.frame_ms) if body.amplitude_db is not None else {}
+    signals = {}
+    if body.amplitude_db is not None:
+        stored = get_redis().get(baseline_key(user.id))
+        signals = extract_features(body.amplitude_db, body.frame_ms, baseline=json.loads(stored) if stored else None,
+                                   ambient_floor_db=body.ambient_floor_db, f0_hz=body.f0_hz)
     for name in ("stress", "breathing", "silence_seconds"):
         if getattr(body, name) is not None:
             signals[name] = getattr(body, name)

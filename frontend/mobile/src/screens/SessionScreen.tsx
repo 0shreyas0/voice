@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { ApiError, type ApiClient, type Contact, type Status, type User } from '../api/client';
+import { ApiError, type ApiClient, type Contact, type SessionStart, type Status, type User } from '../api/client';
 import { notifyCircle } from '../api/notifyCircle';
 import { useMicSource } from '../audio/useMicSource';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../components/domain';
 import { Button, Card, CardSection, IconButton, Note, Row, Screen, Text } from '../components/ui';
 import { SlidersHorizontal } from '../components/ui/icons';
+import { loadCalibration } from '../detection/calibrationStore';
 import { createFixtureSource, DEFAULT_MOCK_PHRASES } from '../detection/fixtureSource';
 import { FIXTURES } from '../detection/fixtures';
 import { createDetectionLoop, type AudioSource, type DetectionLoop } from '../detection/loop';
@@ -64,6 +65,8 @@ export function SessionScreen({
   const [loopError, setLoopError] = useState('');
   const [note, setNote] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
+  // Local countdown after the code word was heard on-device while offline. Nothing is sent from here.
+  const [offline, setOffline] = useState<{ dispatchAt: string; elapsed: boolean } | null>(null);
   const [resolving, setResolving] = useState(false);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   // Driven by our own confirm result: after a confirm the backend resolves the alert, so /api/status
@@ -104,19 +107,30 @@ export function SessionScreen({
 
   useEffect(() => () => loopRef.current?.stop(), []);
 
+  useEffect(() => {
+    if (!offline || offline.elapsed) return;
+    const t = setTimeout(() => setOffline((o) => o && { ...o, elapsed: true }), Date.parse(offline.dispatchAt) - Date.now());
+    return () => clearTimeout(t);
+  }, [offline]);
+
   async function startProtection() {
     setBusy(true);
     setError('');
     setLoopError('');
     setNote('');
+    const mock = FIXTURES.find((f) => f.fixture.name === source);
+    // The calm-voice calibration describes the user's own voice, so it only goes with the real microphone.
+    const calibration = mock ? null : loadCalibration();
+    let started: SessionStart;
     try {
-      await api.startSession();
+      started = await api.startSession(
+        calibration ? { calibration_db: calibration.amplitudeDb, calibration_f0_hz: calibration.f0Hz } : undefined,
+      );
     } catch (e) {
       setError(message(e));
       setBusy(false);
       return;
     }
-    const mock = FIXTURES.find((f) => f.fixture.name === source);
     const audio = mock ? createFixtureSource(mock.fixture, { phrases }) : mic;
     audioRef.current = audio;
     const location = startLocation();
@@ -124,11 +138,21 @@ export function SessionScreen({
       source: audio,
       evaluate: api.evaluate,
       location,
+      voicedDb: mock ? undefined : started.baseline?.voiced_db,
+      phrases: mock ? phrases : started.keywords,
       onEvent: (e) => {
         switch (e.type) {
           case 'evaluated':
             setLastCheck({ at: Date.now(), breakdown: e.response.confidence_breakdown });
             setLoopError('');
+            setOffline(null); // the server has the transcript and decides from here
+            break;
+          case 'offline_trigger':
+            setOffline({ dispatchAt: new Date(Date.now() + e.countdownSeconds * 1000).toISOString(), elapsed: false });
+            break;
+          case 'offline_cancelled':
+            setOffline(null);
+            setNote('Check-in cancelled.');
             break;
           case 'trigger':
             setPending({ alertId: e.alertId, dispatchAt: e.dispatchAt });
@@ -144,6 +168,7 @@ export function SessionScreen({
             break;
           case 'stopped':
             location.stop();
+            setOffline(null);
             if (loopRef.current === loop) loopRef.current = null;
             setListening(false);
             if (e.reason === 'exhausted') setNote('Mock audio finished. Your walk stays on until you end it.');
@@ -255,6 +280,14 @@ export function SessionScreen({
           onCancel={() => resolve('cancel')}
           onSendNow={() => resolve('confirm')}
         />
+      ) : null}
+
+      {offline && !showCountdown ? (
+        offline.elapsed ? (
+          <Note>{"No connection — your circle will be told as soon as you're back online."}</Note>
+        ) : (
+          <CheckInCard dispatchAt={offline.dispatchAt} resolving={false} onCancel={() => loopRef.current?.cancelOffline()} />
+        )
       ) : null}
 
       {showNotified ? <NotifiedCard at={notified?.at ?? null} onDismiss={notified ? () => setNotified(null) : undefined} /> : null}

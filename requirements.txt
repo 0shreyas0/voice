@@ -29,5 +29,9 @@ mcp
 # Phonetic matching (collision check / codeword matching)
 jellyfish
 
+# Server-side pYIN pitch (audio_features.extract_f0_pyin; offline analysis / tests)
+numpy
+librosa
+
 # Tests
 pytest

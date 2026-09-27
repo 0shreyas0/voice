@@ -1,12 +1,20 @@
 // G.11 fallback — plain setup form against the user REST endpoints.
 // Collision checks are NOT done here: the backend decides and we show its `detail` verbatim.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError, type ApiClient, type Config, type Contact, type ContactRole, type Sensitivity } from '../api/client';
+import { useMicSource } from '../audio/useMicSource';
 import { Button, Card, CardSection, Chip, Field, Hairline, IconButton, Note, Row, Screen, Segmented, Text } from '../components/ui';
 import { X } from '../components/ui/icons';
+import { clearCalibration, loadCalibration, saveCalibration, type Calibration } from '../detection/calibrationStore';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
+
+const CALM_SENTENCE = 'I am setting up my calm commute profile.';
+const CAPTURE_MS = 8000;
+const MIN_CAPTURE_MS = 5000;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 const ROLES: { value: ContactRole; label: string }[] = [
   { value: 'primary', label: 'Primary' },
@@ -70,6 +78,94 @@ function PhraseEditor({
         {saved ? <Note tone="accent">Saved.</Note> : null}
       </CardSection>
       <Button nested variant="secondary" title="Save" onPress={submit} busy={busy} disabled={!value.trim()} />
+    </Card>
+  );
+}
+
+/** Records ~8 s of the user's calm voice; sent with each walk so the server can build their baseline. */
+function CalmVoiceCard() {
+  const mic = useMicSource();
+  const alive = useRef(true);
+  const [calibration, setCalibration] = useState<Calibration | null>(loadCalibration);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      mic.stop().catch(() => {});
+    };
+  }, [mic]);
+
+  async function record() {
+    setError('');
+    setRemaining(CAPTURE_MS / 1000);
+    const amplitudeDb: number[] = [];
+    const f0Hz: number[] = [];
+    let pitched = false;
+    let frameMs = 100;
+    try {
+      await mic.start();
+      const endAt = Date.now() + CAPTURE_MS;
+      while (alive.current && Date.now() < endAt) {
+        setRemaining(Math.ceil((endAt - Date.now()) / 1000));
+        await pause(250);
+        const chunk = await mic.read();
+        if (!chunk) break;
+        frameMs = chunk.frameMs;
+        const f0 = chunk.f0Hz?.length === chunk.amplitudeDb.length ? chunk.f0Hz : null;
+        amplitudeDb.push(...chunk.amplitudeDb);
+        f0Hz.push(...(f0 ?? chunk.amplitudeDb.map(() => 0)));
+        if (f0) pitched = true;
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    } finally {
+      await mic.stop().catch(() => {});
+      if (alive.current) setRemaining(null);
+    }
+    if (!alive.current) return;
+    if (amplitudeDb.length * frameMs < MIN_CAPTURE_MS) {
+      setError("Didn't catch enough audio. Check the microphone and try again.");
+      return;
+    }
+    const c: Calibration = { amplitudeDb, f0Hz: pitched ? f0Hz : undefined, recordedAt: new Date().toISOString() };
+    saveCalibration(c);
+    setCalibration(c);
+  }
+
+  function clear() {
+    clearCalibration();
+    setCalibration(null);
+  }
+
+  const recording = remaining !== null;
+  return (
+    <Card>
+      <CardSection className="gap-3">
+        <Row className="justify-between">
+          <Text variant="h3">Calm voice</Text>
+          <Text variant="mono">{recording ? `${remaining}s` : calibration ? 'recorded' : 'not set'}</Text>
+        </Row>
+        <Text variant="small">Read this aloud in your normal voice, so check-ins compare against how you usually sound.</Text>
+        <Text variant="body">{`“${CALM_SENTENCE}”`}</Text>
+        {calibration ? (
+          <Row className="justify-between">
+            <Text variant="small" tone="ink-3">{`Last recorded ${when(calibration.recordedAt)}`}</Text>
+            <Button variant="link" title="Clear" onPress={clear} disabled={recording} />
+          </Row>
+        ) : null}
+        <Note tone="invalid">{error}</Note>
+      </CardSection>
+      <Button
+        nested
+        variant="secondary"
+        title={recording ? 'Listening…' : calibration ? 'Record again' : 'Record 8 seconds'}
+        onPress={record}
+        disabled={recording}
+      />
     </Card>
   );
 }
@@ -213,6 +309,8 @@ export function SetupFormScreen({
           <Note tone="invalid">{sensitivityError}</Note>
         </CardSection>
       </Card>
+
+      <CalmVoiceCard />
     </Screen>
   );
 }

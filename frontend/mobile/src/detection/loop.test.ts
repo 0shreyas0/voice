@@ -7,7 +7,14 @@ import { describe, it } from 'node:test';
 import { ApiError, type EvaluateRequest, type EvaluateResponse } from '../api/client';
 import { createFixtureSource, DEFAULT_MOCK_PHRASES, type AudioFixture } from './fixtureSource';
 import { FIXTURES } from './fixtures';
-import { createDetectionLoop, type LocationProvider, type LoopEvent } from './loop';
+import {
+  createDetectionLoop,
+  type AudioChunk,
+  type AudioSource,
+  type DetectionLoop,
+  type LocationProvider,
+  type LoopEvent,
+} from './loop';
 
 const fixture = (name: string): AudioFixture => {
   const f = FIXTURES.find((x) => x.fixture.name === name);
@@ -235,5 +242,163 @@ describe('detection loop against mock audio fixtures', () => {
     assert.equal(events[0].type, 'error');
     assert.deepEqual(events[1], { type: 'stopped', reason: 'source_failed' });
     assert.ok(stopped, 'source resources released');
+  });
+});
+
+/** Replays hand-written chunks (for pitch / ambient / voicedDb cases the JSON fixtures don't cover). */
+function scripted(chunks: AudioChunk[]): AudioSource {
+  let i = 0;
+  return {
+    start: async () => {
+      i = 0;
+    },
+    read: async () => chunks[i++] ?? null,
+    stop: async () => {},
+  };
+}
+const steady = (n: number, db: number) => Array<number>(n).fill(db);
+const chunk = (amplitudeDb: number[], extra: Partial<AudioChunk> = {}): AudioChunk => ({ amplitudeDb, frameMs: 100, ...extra });
+
+async function runScripted(chunks: AudioChunk[], opts: { voicedDb?: number; windowSeconds?: number } = {}) {
+  const backend = fakeBackend();
+  await createDetectionLoop({ source: scripted(chunks), evaluate: backend.evaluate, onEvent: () => {}, sleep: async () => {}, ...opts }).start();
+  return backend.calls;
+}
+
+describe('detection loop: pitch, ambient floor, calibrated speech level', () => {
+  it('sends f0_hz aligned with amplitude_db once a chunk has pitch, zeros where it has none', async () => {
+    const pitched = steady(20, 180);
+    pitched[1] = NaN;
+    pitched[2] = -5;
+    const calls = await runScripted(
+      [
+        chunk(steady(20, -30)),
+        chunk(steady(20, -30), { f0Hz: pitched }),
+        chunk(steady(20, -30), { f0Hz: [200, 210] }), // wrong length: treated as no pitch
+        chunk(steady(20, -30)),
+      ],
+      { windowSeconds: 3 },
+    );
+    assert.ok(!('f0_hz' in calls[0]), 'no pitch seen yet');
+    for (const c of calls.slice(1)) assert.equal(c.f0_hz!.length, c.amplitude_db!.length);
+    assert.deepEqual(calls[1].f0_hz, [...steady(10, 0), 180, 0, 0, ...steady(17, 180)]);
+    assert.deepEqual(calls[2].f0_hz, [...steady(10, 180), ...steady(20, 0)], 'trimmed with the envelope');
+    assert.deepEqual(calls[3].f0_hz, steady(30, 0));
+
+    const { calls: fixtureCalls } = await run('calm_call');
+    assert.ok(fixtureCalls.every((c) => !('f0_hz' in c)), 'sources without pitch never send f0_hz');
+  });
+
+  it('sends ambient_floor_db after a quiet 10 s window, not after a loud one', async () => {
+    const loud = () => chunk(Array.from({ length: 20 }, (_, i) => (i % 2 ? -20 : -60)));
+    const quiet = () => chunk(steady(20, -52));
+    const calls = await runScripted([...Array(5)].map(loud).concat([...Array(5)].map(quiet), [...Array(5)].map(loud)));
+    assert.ok(calls.slice(0, 9).every((c) => !('ambient_floor_db' in c)), 'loud first window, then a partial quiet one');
+    assert.deepEqual(calls.slice(9).map((c) => c.ambient_floor_db), steady(6, -52), 'loud window afterwards keeps the floor');
+  });
+
+  it('voicedDb (calibrated baseline) moves the speech boundary for the silence run and ambient floor', async () => {
+    const chunks = [...Array(5)].map(() => chunk(steady(20, -40)));
+    const byDefault = await runScripted(chunks);
+    assert.deepEqual(byDefault.map((c) => c.silence_seconds), [2, 4, 6, 8, 10], '-40 dBFS is below the default -35');
+    assert.equal(byDefault[4].ambient_floor_db, -40);
+    const calibrated = await runScripted(chunks, { voicedDb: -45 });
+    assert.deepEqual(calibrated.map((c) => c.silence_seconds), [0, 0, 0, 0, 0], 'a quiet talker: -40 dBFS is speech');
+    assert.ok(!('ambient_floor_db' in calibrated[4]));
+  });
+});
+
+describe('detection loop offline', () => {
+  const offline = () => new ApiError(0, 'Cannot reach the server.');
+
+  /** Fails the first `down` evaluate calls with `error`, then answers like the backend. Records every attempt. */
+  function flaky(down: number, error: () => Error = offline) {
+    const backend = fakeBackend();
+    const sent: EvaluateRequest[] = [];
+    const evaluate = async (req: EvaluateRequest) => {
+      sent.push(structuredClone(req));
+      if (sent.length <= down) throw error();
+      return backend.evaluate(req);
+    };
+    return { sent, evaluate };
+  }
+
+  function start(name: string, net: ReturnType<typeof flaky>, onEvent?: (e: LoopEvent, loop: DetectionLoop) => void) {
+    const events: LoopEvent[] = [];
+    const loop = createDetectionLoop({
+      source: createFixtureSource(fixture(name)),
+      evaluate: net.evaluate,
+      onEvent: (e) => {
+        events.push(e);
+        onEvent?.(e, loop);
+      },
+      phrases: DEFAULT_MOCK_PHRASES,
+      offlineCountdownSeconds: 20,
+      sleep: async () => {},
+    });
+    const of = <T extends LoopEvent['type']>(type: T) => events.filter((e) => e.type === type) as Extract<LoopEvent, { type: T }>[];
+    return { events, done: loop.start(), of };
+  }
+
+  it('code word while offline: one local countdown, and the carried transcript reaches the server once back online', async () => {
+    const net = flaky(4); // 0-8 s unreachable
+    const { events, done, of } = start('codeword_spoken', net);
+    await done;
+    assert.deepEqual(of('offline_trigger'), [{ type: 'offline_trigger', countdownSeconds: 20 }], 'not repeated while pending');
+    const pos = events.findIndex((e) => e.type === 'offline_trigger');
+    assert.equal(events.slice(0, pos).filter((e) => e.type === 'error').length, 3, 'raised by the attempt that carried the code word');
+    // nothing transcribed is lost while offline
+    assert.equal(net.sent[4].transcript, `hi, yeah, it is me anyway ${DEFAULT_MOCK_PHRASES.codeword} see you later`);
+    assert.equal(net.sent[5].transcript, undefined, 'carry cleared once the server has it');
+    // the server's fusion engine makes the real decision
+    assert.equal(of('trigger').length, 1);
+    assert.ok(events.findIndex((e) => e.type === 'trigger') > events.findIndex((e) => e.type === 'evaluated'));
+  });
+
+  it('server errors carry the transcript too, but only an unreachable server starts the local countdown', async () => {
+    const net = flaky(4, () => new ApiError(500, 'Internal Server Error'));
+    const { done, of } = start('codeword_spoken', net);
+    await done;
+    assert.equal(of('offline_trigger').length, 0);
+    assert.ok(net.sent[4].transcript?.includes(DEFAULT_MOCK_PHRASES.codeword));
+    assert.equal(of('trigger').length, 1);
+  });
+
+  it('cancel word heard offline: offline_cancelled and the code word is never re-sent', async () => {
+    const net = flaky(3); // 0-6 s unreachable: code word at 2.5 s, cancel word at 5 s
+    const { events, done, of } = start('cancel_during_countdown', net);
+    await done;
+    assert.deepEqual(
+      events.filter((e) => e.type.startsWith('offline')).map((e) => e.type),
+      ['offline_trigger', 'offline_cancelled'],
+    );
+    assert.equal(net.sent[2].transcript, `${DEFAULT_MOCK_PHRASES.cancelword} sorry never mind`, 'carried code word dropped');
+    assert.ok(net.sent.slice(2).every((c) => !c.transcript?.includes(DEFAULT_MOCK_PHRASES.codeword)));
+    assert.equal(of('trigger').length, 0);
+  });
+
+  it('cancelOffline() (the UI cancel button) does the same', async () => {
+    const net = flaky(4);
+    const { events, done, of } = start('codeword_spoken', net, (e, loop) => {
+      if (e.type === 'offline_trigger') loop.cancelOffline();
+    });
+    await done;
+    const kinds = events.map((e) => e.type);
+    assert.equal(kinds[kinds.indexOf('offline_trigger') + 1], 'offline_cancelled');
+    assert.equal(of('offline_cancelled').length, 1);
+    assert.ok(net.sent.slice(3).every((c) => !c.transcript?.includes(DEFAULT_MOCK_PHRASES.codeword)));
+    assert.equal(of('trigger').length, 0);
+  });
+
+  it('cancelOffline() without a pending offline trigger is a no-op', async () => {
+    const events: LoopEvent[] = [];
+    const loop = createDetectionLoop({
+      source: createFixtureSource(fixture('calm_call')),
+      evaluate: fakeBackend().evaluate,
+      onEvent: (e) => events.push(e),
+      sleep: async () => {},
+    });
+    loop.cancelOffline();
+    assert.deepEqual(events, []);
   });
 });

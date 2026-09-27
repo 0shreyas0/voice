@@ -42,6 +42,10 @@ export interface EvaluateRequest {
   location_lng?: number;
   /** "Press & hold to notify circle": the backend treats this as a trigger (reason 'manual'). */
   manual_trigger?: boolean;
+  /** Background level (dBFS) measured on-device from quiet, speech-free windows. */
+  ambient_floor_db?: number;
+  /** Pitch per frame in Hz, same length as amplitude_db; 0 = unvoiced. */
+  f0_hz?: number[];
 }
 export interface EvaluateResponse {
   trigger: boolean;
@@ -51,6 +55,23 @@ export interface EvaluateResponse {
   dispatch_at: string | null;
   cancelled_alert_id: string | null;
   pending_alert_id: string | null;
+}
+/** Calm-voice baseline the server computes from the setup-screen calibration (cached for the walk). */
+export interface Baseline {
+  voiced_db: number;
+  breath_db_low: number;
+  breath_db_high: number;
+  level_calm_db: number;
+  level_loud_db: number;
+  baseline_f0_hz: number;
+  jitter_baseline_hz: number;
+}
+export interface SessionStart {
+  protection_active: true;
+  protection_started_at: string;
+  baseline: Baseline | null;
+  /** Plaintext phrases so the phone can spot the code word on-device while offline. */
+  keywords: { codeword: string | null; cancelword: string | null };
 }
 /** Opaque conversation history owned by the onboarding agent; sent back verbatim. */
 export interface ChatMessage { role: string; content: unknown }
@@ -138,8 +159,8 @@ export function createApiClient(opts: ClientOptions) {
     getStatus: (): Promise<Status> => api('GET', '/api/status'),
 
     // §2.2 detection + resolve
-    startSession: (): Promise<{ protection_active: true; protection_started_at: string }> =>
-      api('POST', '/api/detection/session/start'),
+    startSession: (calibration?: { calibration_db: number[]; calibration_f0_hz?: number[] }): Promise<SessionStart> =>
+      api('POST', '/api/detection/session/start', calibration),
     stopSession: (): Promise<{ protection_active: false }> => api('POST', '/api/detection/session/stop'),
     evaluate: (body: EvaluateRequest): Promise<EvaluateResponse> => api('POST', '/api/detection/evaluate', body),
     cancelAlert: (id: string): Promise<Alert> =>
