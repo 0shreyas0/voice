@@ -39,6 +39,93 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
 
 type Pending = { alertId: string; dispatchAt: string | null };
 
+function DistressTelemetryView({
+  lastCheck,
+  recentTranscript,
+  active,
+}: {
+  lastCheck: LastCheck | null;
+  recentTranscript: string;
+  active: boolean;
+}) {
+  if (!active) return null;
+  const b = lastCheck?.breakdown as {
+    stress?: number;
+    breathing?: number;
+    silence_seconds?: number;
+    score?: number;
+    threshold?: number;
+    indicators?: string[];
+  } | null | undefined;
+
+  const stressPct = Math.round(Number(b?.stress ?? 0) * 100);
+  const silenceSec = Number(b?.silence_seconds ?? 0);
+  const breathingPct = Math.round(Number(b?.breathing ?? 0) * 100);
+  const isStressAlert = stressPct >= 60;
+  const isSilenceAlert = silenceSec >= 10;
+  const isBreathingAlert = breathingPct >= 60;
+
+  return (
+    <View className="gap-2.5 rounded-xl border border-hairline bg-surface-muted p-2.5">
+      <Row className="justify-between items-center">
+        <Row className="items-center gap-2">
+          <View className="h-2 w-2 rounded-full bg-live" />
+          <Text variant="eyebrow">Real-Time Acoustic Telemetry</Text>
+        </Row>
+        <Text variant="mono" className="text-xs text-ink-3">
+          {lastCheck ? `${Math.max(0, Math.round((Date.now() - lastCheck.at) / 1000))}s ago` : 'Analyzing audio...'}
+        </Text>
+      </Row>
+
+      {/* Live Recognized Speech */}
+      <View className="gap-1 rounded-lg border border-hairline bg-surface p-2">
+        <Text variant="eyebrow">Continuous Speech Monitor</Text>
+        <Text variant="small" className="text-ink">
+          {recentTranscript ? `"${recentTranscript}"` : 'Speak naturally or say your secret codeword.'}
+        </Text>
+      </View>
+
+      {/* 3 Indicators */}
+      <Row className="gap-2">
+        <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
+          <Text variant="eyebrow">Vocal Stress</Text>
+          <Text variant="monoStrong" className={isStressAlert ? 'text-invalid' : 'text-ink'}>
+            {`${stressPct}%`}
+          </Text>
+          <Text variant="mono" className="text-xs text-ink-3">Goal: &lt;60%</Text>
+        </View>
+
+        <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
+          <Text variant="eyebrow">Trailing Silence</Text>
+          <Text variant="monoStrong" className={isSilenceAlert ? 'text-invalid' : 'text-ink'}>
+            {`${silenceSec}s`}
+          </Text>
+          <Text variant="mono" className="text-xs text-ink-3">Max: 10s</Text>
+        </View>
+
+        <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
+          <Text variant="eyebrow">Breathing</Text>
+          <Text variant="monoStrong" className={isBreathingAlert ? 'text-invalid' : 'text-ink'}>
+            {`${breathingPct}%`}
+          </Text>
+          <Text variant="mono" className="text-xs text-ink-3">Regular</Text>
+        </View>
+      </Row>
+
+      {b?.score !== undefined ? (
+        <Row className="justify-between px-1">
+          <Text variant="mono" className="text-xs text-ink-3">
+            {`Fusion score: ${b.score} (threshold ${b.threshold})`}
+          </Text>
+          <Text variant="mono" className="text-xs text-ink-3">
+            {b.indicators?.length ? `Fired: ${b.indicators.join(', ')}` : 'Safe'}
+          </Text>
+        </Row>
+      ) : null}
+    </View>
+  );
+}
+
 export function SessionScreen({
   api,
   user,
@@ -75,6 +162,7 @@ export function SessionScreen({
   const [source, setSource] = useState('mic');
   const [phrases, setPhrases] = useState(DEFAULT_MOCK_PHRASES);
   const [lastCheck, setLastCheck] = useState<LastCheck | null>(null);
+  const [recentTranscript, setRecentTranscript] = useState('');
 
   const refreshStatus = useCallback(async () => {
     const seq = ++statusSeq.current; // only the newest response wins
@@ -128,6 +216,9 @@ export function SessionScreen({
         switch (e.type) {
           case 'evaluated':
             setLastCheck({ at: Date.now(), breakdown: e.response.confidence_breakdown });
+            if (e.response.transcript) {
+              setRecentTranscript(e.response.transcript);
+            }
             setLoopError('');
             break;
           case 'trigger':
@@ -136,7 +227,7 @@ export function SessionScreen({
             break;
           case 'cancelled':
             setPending(null);
-            setNote('Check-in cancelled.');
+            setNote('Check-in cancelled via voice (cancel word recognized).');
             refreshStatus();
             break;
           case 'error':
@@ -276,6 +367,11 @@ export function SessionScreen({
                   ) : null}
                 </Row>
                 <AmbientWave active={listening} getLevel={getLevel} />
+                <DistressTelemetryView
+                  lastCheck={lastCheck}
+                  recentTranscript={recentTranscript}
+                  active={protectionOn}
+                />
                 <Text variant="small">
                   {status?.protection_active
                     ? listening
@@ -404,6 +500,11 @@ export function SessionScreen({
             ) : null}
           </Row>
           <AmbientWave active={listening} getLevel={getLevel} />
+          <DistressTelemetryView
+            lastCheck={lastCheck}
+            recentTranscript={recentTranscript}
+            active={protectionOn}
+          />
           <Text variant="small">
             {status?.protection_active
               ? listening

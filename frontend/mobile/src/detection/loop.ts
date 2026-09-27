@@ -14,6 +14,13 @@ export interface AudioChunk {
   frameMs: number;
   /** Speech-to-text captured since the previous read, if the platform provides it. */
   transcript?: string;
+  /** Raw audio bytes in base64 format for server-side STT / keyword spotting. */
+  audioBase64?: string;
+  audioMimeType?: string;
+  /** Client-side detected vocal stress score (0..1). */
+  stress?: number;
+  /** Client-side detected breathing irregularity score (0..1). */
+  breathing?: number;
 }
 
 export interface AudioSource {
@@ -23,6 +30,8 @@ export interface AudioSource {
   stop(): Promise<void>;
   /** Latest level in dBFS for UI metering (not used by the loop). null when not capturing. */
   level?(): number | null;
+  /** Live acoustic telemetry (stress, silence seconds, pitch, etc.) */
+  telemetry?(): { stress: number; silenceSeconds: number; pitchHz: number | null } | null;
 }
 
 export interface LocationProvider {
@@ -105,8 +114,12 @@ export function createDetectionLoop(opts: LoopOptions): DetectionLoop {
       frame_ms: chunk.frameMs,
       silence_seconds: round1((silentFrames * chunk.frameMs) / 1000),
     };
+    if (chunk.stress !== undefined) request.stress = chunk.stress;
+    if (chunk.breathing !== undefined) request.breathing = chunk.breathing;
     const transcript = chunk.transcript?.trim();
     if (transcript) request.transcript = transcript;
+    if (chunk.audioBase64) request.audio_base64 = chunk.audioBase64;
+    if (chunk.audioMimeType) request.audio_mime_type = chunk.audioMimeType;
     const loc = opts.location?.current();
     if (loc) {
       request.location_lat = loc.lat;

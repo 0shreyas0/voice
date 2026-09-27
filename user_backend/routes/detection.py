@@ -41,23 +41,25 @@ class EvaluateIn(BaseModel):
     frame_ms: int | None = Field(default=None, gt=0)
     transcript: str | None = Field(default=None, max_length=10_000)
     audio_base64: str | None = Field(default=None)
+    audio_mime_type: str | None = Field(default="audio/webm")
     location_lat: float | None = Field(default=None, ge=-90, le=90)
     location_lng: float | None = Field(default=None, ge=-180, le=180)
     manual_trigger: bool = False  # the user held the app's "notify circle" control
 
 
-def _transcribe_audio(audio_b64: str) -> str:
+def _transcribe_audio(audio_b64: str, mime_type: str = "audio/webm") -> str:
     settings = get_settings()
     if not settings.gemini_api_key:
         return ""
     try:
         client = genai.Client(api_key=settings.gemini_api_key)
         audio_bytes = base64.b64decode(audio_b64)
+        clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
         model_name = settings.gemini_liaison_model or "gemini-3.5-flash-lite"
         resp = client.models.generate_content(
             model=model_name,
             contents=[
-                types.Part.from_bytes(data=audio_bytes, mime_type="audio/m4a"),
+                types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime),
                 "Transcribe any spoken words in plain text. Return only the transcript, or an empty string if no speech is detected."
             ]
         )
@@ -70,7 +72,7 @@ def _transcribe_audio(audio_b64: str) -> str:
 def _response(**fields) -> dict:
     base = dict.fromkeys(
         ("trigger", "confidence_breakdown", "alert_event_id", "cancel_window_seconds", "dispatch_at",
-         "cancelled_alert_id", "pending_alert_id")
+         "cancelled_alert_id", "pending_alert_id", "transcript")
     )
     base["trigger"] = False
     return {**base, **fields}
@@ -99,10 +101,11 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="frame_ms is required with amplitude_db")
     config = repo.get_safety_config(user.id) or {}
     transcript = body.transcript or ""
+    mime_type = body.audio_mime_type or "audio/webm"
     if not transcript and body.audio_base64:
-        transcript = _transcribe_audio(body.audio_base64)
+        transcript = _transcribe_audio(body.audio_base64, mime_type)
     elif body.audio_base64:
-        audio_transcript = _transcribe_audio(body.audio_base64)
+        audio_transcript = _transcribe_audio(body.audio_base64, mime_type)
         if audio_transcript:
             transcript = f"{transcript} {audio_transcript}".strip()
 
@@ -110,7 +113,7 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
     pending_id = alert_trigger.pending_alert_id(user.id)
     if pending_id and config.get("cancelword") and phrase_in_transcript(config["cancelword"], transcript):
         if alert_trigger.resolve(pending_id, "cancelled", "cancelword") is not None:
-            return _response(cancelled_alert_id=pending_id)
+            return _response(cancelled_alert_id=pending_id, transcript=transcript)
 
     # 2. signals: server-side features from the envelope, explicit fields win
     signals = extract_features(body.amplitude_db, body.frame_ms) if body.amplitude_db is not None else {}
@@ -128,6 +131,7 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
     # 5. start the alert (or report the one already pending/active)
     if result["trigger"]:
         started = alert_trigger.handle_trigger(user.id, result, (body.location_lat, body.location_lng))
-        return _response(trigger=True, confidence_breakdown=result["confidence_breakdown"], **started)
+        return _response(trigger=True, confidence_breakdown=result["confidence_breakdown"], transcript=transcript, **started)
     return _response(confidence_breakdown=result["confidence_breakdown"],
-                     pending_alert_id=alert_trigger.current_alert_id(user.id))
+                     pending_alert_id=alert_trigger.current_alert_id(user.id),
+                     transcript=transcript)

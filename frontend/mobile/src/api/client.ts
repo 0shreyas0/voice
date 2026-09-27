@@ -38,6 +38,8 @@ export interface EvaluateRequest {
   stress?: number;
   breathing?: number;
   transcript?: string;
+  audio_base64?: string;
+  audio_mime_type?: string;
   location_lat?: number;
   location_lng?: number;
   /** "Press & hold to notify circle": the backend treats this as a trigger (reason 'manual'). */
@@ -51,6 +53,7 @@ export interface EvaluateResponse {
   dispatch_at: string | null;
   cancelled_alert_id: string | null;
   pending_alert_id: string | null;
+  transcript?: string | null;
 }
 /** Opaque conversation history owned by the onboarding agent; sent back verbatim. */
 export interface ChatMessage { role: string; content: unknown }
