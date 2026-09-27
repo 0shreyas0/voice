@@ -135,8 +135,14 @@ export const MAP_HTML = `<!doctype html>
     scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false,
     zoomSnap: 0.25, inertia: false
   });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+    maxZoom: 20,
+    subdomains: ['a', 'b', 'c']
+  }).addTo(map);
   places = L.layerGroup().addTo(map);
+  window.addEventListener('resize', function () {
+    if (map) map.invalidateSize();
+  });
   if (pending) apply(pending);
   else map.setView([40.7527, -73.9772], 15);
   post({ type: 'ready' });

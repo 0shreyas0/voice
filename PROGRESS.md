@@ -188,7 +188,7 @@
 > No-codebase-knowledge person can: signup → configure → simulate trigger → see SMS → see in admin → see in history. UIs only.
 
 **Result:** ⚠️ Automated equivalent PASS (2026-09-26) — web-user 29/29 and web-admin 34/34 scripted headless-Chrome checks against live backends; mobile web UI driven in headless Chrome plus `npm run smoke` 5/5 live scenarios and `npm test` 17/17; both web builds and mobile typecheck/web export clean. Cross-service `scripts/e2e_full_flow.py` PASS (signup → configure → trigger → dispatch → admin record → routed → acknowledged → audit → resolution → analytics → history). The checkpoint as written (a person with no codebase knowledge, UIs only, real SMS) still needs a human and Twilio credentials.  
-**Notes:** Mobile runs detection during an in-app protected session (third-party apps cannot capture call audio); mock-fixture mode, native mic metering (expo-audio), and browser mic + Web Speech transcripts. _("Ask the companion" box removed 2026-09-27.)_ No client-side collision logic anywhere — API `detail` shown verbatim.
+**Notes:** Mobile runs detection during an in-app protected session (third-party apps cannot capture call audio); mock-fixture mode, native mic metering (expo-audio), and browser mic + Web Speech transcripts. _("Ask the companion" box removed 2026-09-27.)_ No client-side collision logic anywhere — API `detail` shown verbatim. Responsive desktop layout added across Expo web (localhost:8081): automatic two-column dashboard on desktop (>=1024px) with widescreen container, panoramic interactive map (460px), and inline emergency console; preserves phone-width stacked view on mobile viewports (<1024px).
 
 ---
 

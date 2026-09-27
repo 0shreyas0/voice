@@ -249,6 +249,35 @@ export function errorMessage(err: unknown): string {
 
 const id = (value: string) => encodeURIComponent(value);
 
+export interface EvaluateRequest {
+  stress?: number;
+  breathing?: number;
+  silence_seconds?: number;
+  amplitude_db?: number[];
+  frame_ms?: number;
+  transcript?: string;
+  location_lat?: number;
+  location_lng?: number;
+  manual_trigger?: boolean;
+}
+
+export interface EvaluateResponse {
+  trigger: boolean;
+  confidence_breakdown?: ConfidenceBreakdown;
+  alert_event_id?: string;
+  cancel_window_seconds?: number;
+  dispatch_at?: string;
+  cancelled_alert_id?: string;
+  pending_alert_id?: string;
+}
+
+export interface TestAlertResponse {
+  alert_event_id: string;
+  dispatch_id: string;
+  message_sent: string;
+  delivery_status: string;
+}
+
 export const api = {
   signup: (body: SignupRequest) => request<AuthResponse>('POST', '/api/auth/signup', { body, auth: false }),
   login: (body: LoginRequest) => request<AuthResponse>('POST', '/api/auth/login', { body, auth: false }),
@@ -269,4 +298,13 @@ export const api = {
   getAlert: (alertId: string) => request<AlertDetail>('GET', `/api/alerts/${id(alertId)}`),
 
   getStatus: () => request<ProtectionStatus>('GET', '/api/status'),
+
+  startProtection: () =>
+    request<{ protection_active: boolean; protection_started_at: string }>('POST', '/api/detection/session/start'),
+  stopProtection: () => request<{ protection_active: boolean }>('POST', '/api/detection/session/stop'),
+  evaluate: (body: EvaluateRequest) => request<EvaluateResponse>('POST', '/api/detection/evaluate', { body }),
+  resolveAlert: (alertId: string, resolution: 'cancelled' | 'confirmed', resolution_method?: string) =>
+    request<Alert>('POST', `/api/alerts/${id(alertId)}/resolve`, { body: { resolution, resolution_method } }),
+  sendTestAlert: (contactId: string) =>
+    request<TestAlertResponse>('POST', '/api/test-alert', { body: { contact_id: contactId } }),
 };

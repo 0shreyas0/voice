@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ApiError, type ApiClient, type AuthResponse } from '../api/client';
-import { Button, Card, CardSection, Field, IconButton, Note, Row, Screen, Text } from '../components/ui';
+import { Button, Card, CardSection, Field, IconButton, Note, Row, Screen, Text, ThemeToggle } from '../components/ui';
 import { ArrowLeft } from '../components/ui/icons';
 
 export type AuthMode = 'login' | 'signup';
@@ -40,10 +40,13 @@ export function AuthScreen({
   const signup = mode === 'signup';
 
   return (
-    <Screen>
-      <Row className="justify-between">
+    <Screen maxWidth="max-w-[460px]">
+      <Row className="justify-between items-center">
         {onBack ? <IconButton icon={ArrowLeft} label="Back" onPress={onBack} /> : <View />}
-        <Text variant="eyebrow">SilentSignal</Text>
+        <Row className="items-center gap-3">
+          <Text variant="eyebrow">SilentSignal</Text>
+          <ThemeToggle />
+        </Row>
       </Row>
 
       <View className="gap-2 pt-2">

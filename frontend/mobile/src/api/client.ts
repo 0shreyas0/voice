@@ -55,6 +55,7 @@ export interface EvaluateResponse {
   dispatch_at: string | null;
   cancelled_alert_id: string | null;
   pending_alert_id: string | null;
+  transcript?: string | null;
 }
 /** Calm-voice baseline the server computes from the setup-screen calibration (cached for the walk). */
 export interface Baseline {

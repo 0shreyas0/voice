@@ -16,9 +16,10 @@
 //   - User backend, from the repo root (a dedicated queue stream keeps test alerts out of the admin feed):
 //       SMS_DRY_RUN=true LIAISON_ENABLED=false REVIEW_ENABLED=false ALERT_RECOVERY_ON_STARTUP=false \
 //       ALERT_QUEUE_STREAM=silentsignal:acceptance:web-offline CORS_ORIGINS=http://localhost:8099 \
-//         .venv/Scripts/python -m uvicorn user_backend.main:app --host 127.0.0.1 --port 8040
+//         .venv/Scripts/python -m uvicorn user_backend.main:app --host 127.0.0.1 --port 8000
 //   - Expo web, from frontend/mobile, with the Vosk model fetched (npm run fetch-model):
-//       EXPO_PUBLIC_API_URL=http://localhost:8040 npx expo start --web --port 8099
+//       npx expo start --web --port 8099
+//     (served from localhost the app always calls http://localhost:8000 — see src/config.ts)
 //   - Google Chrome (CHROME_PATH to override) and Windows System.Speech (built in).
 // Run (from frontend/mobile):
 //   npx tsx scripts/acceptance-web-offline.ts
@@ -32,7 +33,7 @@ import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const API = (process.env.ACCEPT_API_URL || 'http://localhost:8040').replace(/\/+$/, '');
+const API = (process.env.ACCEPT_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 const APP = (process.env.ACCEPT_APP_URL || 'http://localhost:8099').replace(/\/+$/, '');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const OUT = process.env.ACCEPT_OUT_DIR || join(tmpdir(), 'silentsignal-acceptance');

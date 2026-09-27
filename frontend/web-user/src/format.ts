@@ -15,6 +15,16 @@ export function formatDateTime(iso: string | null | undefined): string {
   return d ? dateTimeFormat.format(d) : '—';
 }
 
+export function formatRelative(iso: string | null | undefined): string {
+  const d = parse(iso);
+  if (!d) return '—';
+  const diffSec = Math.round((Date.now() - d.getTime()) / 1000);
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return formatDateTime(iso);
+}
+
 export function formatTime(iso: string | null | undefined, withSeconds = false): string {
   const d = parse(iso);
   if (!d) return '—';

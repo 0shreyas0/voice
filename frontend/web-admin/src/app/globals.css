@@ -2,8 +2,8 @@
 @plugin '../hero.mts';
 @source '../../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}';
 
-/* Dark mode follows the OS: an inline script in app/layout.tsx toggles `.dark` on <html> before first paint. */
-@custom-variant dark (&:is(.dark *));
+/* Dark mode follows next-themes: .dark class on <html> or container. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * SilentSignal shared design tokens (web-user, web-admin and mobile use the same values).

@@ -7,6 +7,7 @@ import { cn } from '@heroui/react';
 import { Activity, ChartColumn, HeartPulse, LayoutList, LogOut, Route, ScrollText, type LucideIcon } from 'lucide-react';
 import { hasRole, type Admin } from '../../api';
 import { Button } from '../ui/Button';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { RoleChip } from './Badges';
 import { HealthCommandBar } from './Health';
 
@@ -92,6 +93,7 @@ export function AppShell({ admin, onSignOut, children }: { admin: Admin; onSignO
             <span title={`Signed in as ${admin.email}`}>
               <RoleChip role={admin.role} />
             </span>
+            <ThemeToggle />
             <Button tone="quiet" onPress={onSignOut} startContent={<LogOut size={16} strokeWidth={2} aria-hidden />}>
               Sign out
             </Button>

@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { Tab, Tabs } from '@/components/ui/tabs';
 import { Eyebrow, Heading, Mono } from '@/components/ui/text';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 type Mode = 'login' | 'signup';
 
@@ -27,36 +28,39 @@ function HowTile({ icon: Icon, title, body }: { icon: ComponentType<{ className?
   );
 }
 
-/** What a protected session is, in the layout of a commute companion: a lead card, three tiles, one row. */
+/** What a protected session is: multi-device safety companion with deterministic fusion and zero attacker alerts. */
 function HowItWorks() {
   return (
-    <section aria-labelledby="how-title" className="flex flex-col gap-3">
-      <Card>
-        <div className="flex flex-col gap-2 p-4 sm:p-6">
-          <Eyebrow>A protected session</Eyebrow>
+    <section aria-labelledby="how-title" className="flex flex-col gap-4">
+      <Card className="border-hairline bg-surface">
+        <div className="flex flex-col gap-2 p-5 sm:p-7">
+          <Eyebrow>Non-Verbal Distress Protection</Eyebrow>
           <Heading level="h2" id="how-title">
-            Your phone keeps you company on the way
+            Quiet reassurance for every journey
           </Heading>
-          <p className="text-medium text-ink-2">
-            Start a session in the phone app before a walk, a ride or a call. If something sounds wrong, the people you
-            trust get a quiet text with your location.
+          <p className="text-medium text-ink-2 leading-relaxed">
+            SilentSignal provides continuous acoustic monitoring for commutes and walks. If vocal distress, irregular breathing, or your secret phrase is detected, your trusted circle receives an automated, discreet message with your live location.
           </p>
         </div>
       </Card>
+
       <div className="grid grid-cols-3 gap-3">
         <HowTile icon={Ear} title="Listens" body="Stress, breathing, silence" />
-        <HowTile icon={ShieldCheck} title="Decides" body="Fixed rules, not an AI" />
-        <HowTile icon={MessageSquareText} title="Tells" body="A quiet text to your people" />
+        <HowTile icon={ShieldCheck} title="Decides" body="Fixed math rules, zero LLMs" />
+        <HowTile icon={MessageSquareText} title="Dispatches" body="Quiet text to your circle" />
       </div>
-      <div className="flex items-center gap-4 rounded-large border border-hairline bg-surface p-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-muted text-ink-2">
+
+      <div className="flex items-center gap-4 rounded-large border border-hairline bg-surface p-5">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-muted text-ink-2">
           <Timer aria-hidden="true" className="size-5" />
         </span>
-        <p className="min-w-0 flex-1 text-small text-ink-2">
-          <span className="font-medium text-ink">Changed your mind?</span> Say your cancel word during the countdown and
-          nobody is contacted.
-        </p>
-        <Mono className="text-h3 text-ink">30 s</Mono>
+        <div className="min-w-0 flex-1 flex-col">
+          <span className="text-medium font-medium text-ink">30-Second Countdown Guard</span>
+          <p className="text-small text-ink-2">
+            Changed your mind or false trigger? Say your cancel word or click cancel on desktop/mobile before anyone is contacted.
+          </p>
+        </div>
+        <Mono className="text-h2 font-semibold text-ink">30 s</Mono>
       </div>
     </section>
   );
@@ -100,8 +104,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main id="main" className="min-h-dvh bg-canvas">
-      <div className="mx-auto grid min-h-dvh w-full max-w-6xl content-center items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
+    <main id="main" className="relative min-h-dvh bg-canvas">
+      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
+      <div className="mx-auto grid min-h-dvh w-full max-w-7xl content-center items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
         <div className="flex w-full max-w-md flex-col gap-8 justify-self-center lg:justify-self-start">
           <BrandMark size="lg" />
           <div className="flex flex-col gap-2">
