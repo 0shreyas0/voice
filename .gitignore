@@ -1,10 +1,149 @@
+# ==============================================================================
+# SilentSignal — Root .gitignore
+# Covers Python backend, Next.js web applications, Expo mobile app, and tooling
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment & Secrets (Never commit secrets or credentials)
+# ------------------------------------------------------------------------------
 .env
-.venv/
+.env.*
+.env*.local
+!.env.example
+*.pem
+*.key
+*.cert
+*.p12
+*.p8
+*.jks
+*.mobileprovision
+
+# ------------------------------------------------------------------------------
+# 2. Python & Virtual Environments
+# ------------------------------------------------------------------------------
 __pycache__/
-*.pyc
-.pytest_cache/
-node_modules/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
 dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+
+# ------------------------------------------------------------------------------
+# 3. Node.js, Next.js & Web Applications
+# ------------------------------------------------------------------------------
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Next.js build outputs
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+lerna-debug.log*
+
+# Turbopack & Vercel
+.turbo/
+.vercel/
+
+# ------------------------------------------------------------------------------
+# 4. Mobile & Expo (React Native)
+# ------------------------------------------------------------------------------
 .expo/
 web-build/
+expo-env.d.ts
+.metro-health-check*
+.kotlin/
+*.orig.*
+
+# Native generated builds
+/frontend/mobile/ios/
+/frontend/mobile/android/
+
+# ------------------------------------------------------------------------------
+# 5. Operating System & IDE Artifacts
+# ------------------------------------------------------------------------------
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+
+# Linux
+*~
+
+# Editors & IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+
+# ------------------------------------------------------------------------------
+# 6. Containers, Databases & Temporary Scratch
+# ------------------------------------------------------------------------------
 docker-compose.override.yml
+*.log
+*.sqlite
+*.sqlite3
+scratch/
+.impeccable/
+frontend/web-*-next/

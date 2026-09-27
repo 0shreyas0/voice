@@ -1,6 +1,6 @@
 // Onboarding intro (before auth). Understated commute branding; the only texture is a street-grid route.
 import { View } from 'react-native';
-import { Button, Card, Row, RouteMotif, Screen, Text } from '../components/ui';
+import { Button, Card, Row, RouteMotif, Screen, Text, ThemeToggle } from '../components/ui';
 
 export function IntroScreen({ onCreateAccount, onLogIn }: { onCreateAccount: () => void; onLogIn: () => void }) {
   return (
@@ -12,9 +12,12 @@ export function IntroScreen({ onCreateAccount, onLogIn }: { onCreateAccount: () 
         </View>
       }
     >
-      <Row className="min-h-12 justify-between">
-        <Text variant="h3">SilentSignal</Text>
-        <Text variant="eyebrow">Walk companion</Text>
+      <Row className="min-h-12 justify-between items-center">
+        <Row className="items-center gap-2">
+          <Text variant="h3">SilentSignal</Text>
+          <Text variant="eyebrow">Walk companion</Text>
+        </Row>
+        <ThemeToggle />
       </Row>
 
       <Card className="p-1">

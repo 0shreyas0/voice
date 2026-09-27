@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError, type ApiClient, type Config, type Contact, type ContactRole, type Sensitivity } from '../api/client';
-import { Button, Card, CardSection, Chip, Field, Hairline, IconButton, Note, Row, Screen, Segmented, Text } from '../components/ui';
+import { Button, Card, CardSection, Chip, Field, Hairline, IconButton, Note, Row, Screen, Segmented, Text, ThemeToggle } from '../components/ui';
 import { X } from '../components/ui/icons';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
@@ -145,12 +145,15 @@ export function SetupFormScreen({
 
   return (
     <Screen footer={<Button title="Done" size="lg" onPress={onDone} />}>
-      <View className="gap-1 pt-2">
-        <Text variant="eyebrow">Setup</Text>
-        <Text variant="h1">Your circle and words</Text>
-        {notice ? <Text variant="body">{notice}</Text> : null}
-        <Note tone="invalid">{loadError}</Note>
-      </View>
+      <Row className="justify-between items-start pt-2">
+        <View className="gap-1">
+          <Text variant="eyebrow">Setup</Text>
+          <Text variant="h1">Your circle and words</Text>
+        </View>
+        <ThemeToggle />
+      </Row>
+      {notice ? <Text variant="body">{notice}</Text> : null}
+      <Note tone="invalid">{loadError}</Note>
 
       <Card>
         <CardSection className="gap-3">

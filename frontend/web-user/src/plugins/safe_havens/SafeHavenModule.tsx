@@ -3,7 +3,7 @@
 // files and npm packages. The host passes the device location (or null) and nothing else.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowUp, CornerUpLeft, CornerUpRight, Flag, Footprints, Info, LocateOff } from 'lucide-react';
+import { ArrowUp, CornerUpLeft, CornerUpRight, ExternalLink, Flag, Footprints, Info, LocateOff, Navigation } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { cx } from '@/components/ui/cx';
@@ -121,6 +121,17 @@ function RouteDetails({ place, route, isSample }: { place: SafeHavenDestination;
           Sample route along a simple street grid, not real walking directions.
         </p>
       )}
+
+      <a
+        href={`https://www.google.com/maps/dir/?api=1&destination=${place.coordinates.lat},${place.coordinates.lng}&travelmode=walking`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center gap-2 rounded-medium bg-route px-4 py-2.5 text-medium font-medium text-on-route shadow-xs hover:bg-route/90 transition-colors"
+      >
+        <Navigation aria-hidden="true" className="size-4" />
+        <span>Open in Google Maps</span>
+        <ExternalLink aria-hidden="true" className="size-3.5 opacity-80" />
+      </a>
     </div>
   );
 }
@@ -186,7 +197,7 @@ export default function SafeHavenModule({ userLocation, variant = 'full' }: Safe
   ) : null;
 
   const map = (
-    <div className={compact ? 'h-52' : 'h-96'}>
+    <div className={compact ? 'h-56' : 'h-[480px] 2xl:h-[580px] w-full'}>
       <SafeHavenMap
         origin={origin}
         originIsSample={originIsSample}

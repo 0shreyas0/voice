@@ -24,10 +24,10 @@ export interface SafeHavenMapProps {
   className?: string;
 }
 
-// OpenStreetMap standard tiles (real map data, no key). Its stock palette uses pink/red/orange roads, so the
-// tile layer is rendered through a grayscale filter (inverted in dark mode) to stay calm. CARTO Positron /
-// Dark Matter would be the first choice but basemaps.cartocdn.com now serves an "API KEY REQUIRED" tile.
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// OpenStreetMap tiles via OSM France mirror (real map data, zero keys, no referrer block). Its stock palette
+// uses pink/red/orange roads, so the tile layer is rendered through a grayscale filter (inverted in dark mode)
+// to stay calm.
+const TILE_URL = 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 const TILE_FILTER = {
@@ -135,7 +135,8 @@ export default function SafeHavenMap({ origin, originIsSample, places, selectedI
             key={dark ? 'dark' : 'light'}
             url={TILE_URL}
             attribution={TILE_ATTRIBUTION}
-            maxZoom={19}
+            maxZoom={20}
+            subdomains="abc"
             className={dark ? TILE_FILTER.dark : TILE_FILTER.light}
           />
           <AttributionControl position="bottomright" prefix={LEAFLET_PREFIX} />

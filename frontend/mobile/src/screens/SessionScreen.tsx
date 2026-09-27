@@ -18,7 +18,7 @@ import {
   NotifiedCard,
   type LastCheck,
 } from '../components/domain';
-import { Button, Card, CardSection, IconButton, Note, Row, Screen, Text } from '../components/ui';
+import { Button, Card, CardSection, IconButton, Note, Row, Screen, Text, ThemeToggle } from '../components/ui';
 import { SlidersHorizontal } from '../components/ui/icons';
 import { createFixtureSource, DEFAULT_MOCK_PHRASES } from '../detection/fixtureSource';
 import { FIXTURES } from '../detection/fixtures';
@@ -238,9 +238,12 @@ export function SessionScreen({
     >
       {listening && <KeepAwake />}
 
-      <Row className="justify-between">
+      <Row className="justify-between items-center">
         <GuardStatusChip active={protectionOn} />
-        <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} disabled={protectionOn} />
+        <Row className="items-center gap-2">
+          <ThemeToggle />
+          <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} disabled={protectionOn} />
+        </Row>
       </Row>
 
       <View className="gap-1">

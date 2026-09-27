@@ -6,11 +6,17 @@ import { HeroUIProvider } from '@heroui/react';
 import { ThemeProvider } from 'next-themes';
 import { AuthProvider } from '../auth';
 
-/** Theme follows the OS (no toggle), HeroUI links route through Next, then the session context. */
+/** Two themes (light/dark), light is default, persisted in local storage with hydration guard. */
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+      storageKey="silentsignal.theme"
+      disableTransitionOnChange
+    >
       <HeroUIProvider
         navigate={(href) => router.push(href)}
         disableRipple

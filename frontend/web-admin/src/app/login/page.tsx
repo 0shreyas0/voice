@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
 import { Tile } from '../../components/ui/Panel';
 import { Caption, Eyebrow } from '../../components/ui/Text';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 
 export default function LoginPage() {
   const { session, notice, signIn } = useAuth();
@@ -54,7 +55,10 @@ export default function LoginPage() {
   }
 
   return (
-    <main id="main" className="grid min-h-dvh place-items-center bg-canvas px-4 py-12">
+    <main id="main" className="relative grid min-h-dvh place-items-center bg-canvas px-4 py-12">
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-lg bg-anchor text-anchor-ink shadow-anchor" aria-hidden>

@@ -13,4 +13,5 @@ export { RouteMotif } from './RouteMotif';
 export { Segmented } from './Segmented';
 export { Select, type SelectItem } from './Select';
 export { Text, type TextProps } from './Text';
+export { ThemeToggle } from './ThemeToggle';
 export { useTokens, type Tokens, type Tone } from './tokens';
