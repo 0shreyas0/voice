@@ -1,47 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage, type Contact, type ContactRole } from '../../../api';
-import { humanize } from '../../../format';
-
-const ROLES: { value: ContactRole; label: string; description: string }[] = [
-  { value: 'primary', label: 'Primary', description: 'First person contacted in an alert' },
-  { value: 'secondary', label: 'Secondary', description: 'Contacted after the primary contact' },
-  { value: 'workplace', label: 'Workplace', description: 'Work-related emergency contact' },
-  { value: 'other', label: 'Other', description: 'Another trusted person' },
-];
-
-function RolePill({ role }: { role: ContactRole | null }) {
-  if (!role) return <span style={{ color: 'var(--text-3)' }}>—</span>;
-  const colors: Record<ContactRole, { bg: string; color: string }> = {
-    primary:   { bg: 'var(--accent-bg)', color: 'var(--accent)' },
-    secondary: { bg: 'var(--surface-3)', color: 'var(--text-2)' },
-    workplace: { bg: 'var(--warn-bg)', color: 'var(--warn)' },
-    other:     { bg: 'var(--surface-3)', color: 'var(--text-2)' },
-  };
-  const style = colors[role] ?? { bg: 'var(--surface-3)', color: 'var(--text-2)' };
-  return (
-    <span
-      style={{
-        display: 'inline-block',
-        padding: '0.1rem 0.5rem',
-        borderRadius: '999px',
-        fontSize: '0.72rem',
-        fontWeight: 600,
-        background: style.bg,
-        color: style.color,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {humanize(role)}
-    </span>
-  );
-}
+import { Trash2, UserPlus } from 'lucide-react';
+import { api, errorMessage, type Contact, type ContactRole } from '@/api';
+import ContactTierBadge, { CONTACT_TIERS } from '@/components/domain/ContactTierBadge';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { Input } from '@/components/ui/input';
+import { Loading } from '@/components/ui/loading';
+import { ConfirmModal } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
+import { PageHeader } from '@/components/ui/page-header';
+import { RadioGroup, RadioPill } from '@/components/ui/radio';
+import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@/components/ui/table';
+import { Mono } from '@/components/ui/text';
 
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [listError, setListError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const [name, setName] = useState('');
@@ -49,6 +26,12 @@ export default function ContactsPage() {
   const [role, setRole] = useState<ContactRole>('primary');
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // The target outlives `confirmOpen` so the modal keeps its text during the closing animation.
+  const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api
@@ -80,145 +63,154 @@ export default function ContactsPage() {
     }
   }
 
-  async function onDelete(contact: Contact) {
-    if (!window.confirm(`Remove ${contact.name} from your trusted contacts?`)) return;
-    setListError(null);
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    const contact = deleteTarget;
+    setDeleting(true);
+    setDeleteError(null);
     setNotice(null);
     try {
       await api.deleteContact(contact.id);
       setContacts((prev) => prev?.filter((c) => c.id !== contact.id) ?? null);
+      setConfirmOpen(false);
       setNotice(`${contact.name} was removed.`);
     } catch (err) {
-      setListError(errorMessage(err));
+      setDeleteError(errorMessage(err));
+    } finally {
+      setDeleting(false);
     }
   }
 
+  const selectedTier = CONTACT_TIERS.find((t) => t.value === role);
+
   return (
-    <>
-      <div className="page-header">
-        <h1>Trusted contacts</h1>
-        <p>
-          When an alert is sent, these people receive a discreet message with the time and your location.
-          Nothing is sent to them otherwise.
-        </p>
-      </div>
+    <div className="flex flex-col gap-6 lg:gap-8">
+      <PageHeader
+        eyebrow="People"
+        title="Trusted contacts"
+        description="When an alert is sent, these people receive a discreet message with the time and your location. Nothing is sent to them otherwise."
+      />
 
-      {notice && (
-        <div className="notice notice-ok" role="status" style={{ marginBottom: '1rem' }}>
-          {notice}
-        </div>
-      )}
+      {notice && <Notice tone="accent">{notice}</Notice>}
 
-      {/* Contact list */}
-      <section className="card" aria-labelledby="contact-list-title" style={{ marginBottom: '0.875rem' }}>
-        <h2 id="contact-list-title" style={{ marginBottom: '0.875rem' }}>Your contacts</h2>
-
-        {loadError && <div className="notice notice-error" role="alert">{loadError}</div>}
-        {listError && <div className="notice notice-error" role="alert">{listError}</div>}
-
-        {!contacts && !loadError && (
-          <div style={{ color: 'var(--text-3)', fontSize: '0.9rem' }}>Loading…</div>
-        )}
-
-        {contacts && contacts.length === 0 && (
-          <div className="empty-state" style={{ padding: '1.5rem 0' }}>
-            <h2>No contacts yet</h2>
-            <p>Add at least one person you trust below. They'll only be contacted if an alert is triggered.</p>
-          </div>
-        )}
-
-        {contacts && contacts.length > 0 && (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col">Role</th>
-                  <th scope="col"><span className="visually-hidden">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {contacts.map((c) => (
-                  <tr key={c.id}>
-                    <td style={{ fontWeight: 500 }}>{c.name}</td>
-                    <td><code className="mono">{c.phone}</code></td>
-                    <td><RolePill role={c.role} /></td>
-                    <td className="actions">
-                      <button
-                        type="button"
-                        className="ghost sm danger"
-                        onClick={() => onDelete(c)}
+      <Card as="section" aria-labelledby="contact-list-title">
+        <CardHeader
+          titleId="contact-list-title"
+          title="Your contacts"
+          actions={contacts ? <Chip tone="neutral" mono>{contacts.length}</Chip> : undefined}
+        />
+        <CardBody>
+          {loadError && <Notice tone="sand" title="Couldn't load your contacts">{loadError}</Notice>}
+          {!contacts && !loadError && <Loading label="Loading contacts" rows={3} />}
+          {contacts && contacts.length === 0 && (
+            <p className="text-medium text-ink-2">
+              No contacts yet. Add at least one person you trust below. They&apos;ll only be contacted if an alert is
+              triggered.
+            </p>
+          )}
+          {contacts && contacts.length > 0 && (
+            <Table aria-label="Trusted contacts">
+              <TableHeader>
+                <TableColumn>Name</TableColumn>
+                <TableColumn>Phone</TableColumn>
+                <TableColumn>Tier</TableColumn>
+                <TableColumn align="end">
+                  <span className="sr-only">Actions</span>
+                </TableColumn>
+              </TableHeader>
+              <TableBody items={contacts}>
+                {(c) => (
+                  <TableRow key={c.id}>
+                    <TableCell className="font-medium">{c.name}</TableCell>
+                    <TableCell>
+                      <Mono className="text-ink-2">{c.phone}</Mono>
+                    </TableCell>
+                    <TableCell>
+                      <ContactTierBadge role={c.role} />
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <Button
+                        tone="ghost"
                         aria-label={`Remove ${c.name}`}
+                        startContent={<Trash2 aria-hidden="true" className="size-4" />}
+                        onPress={() => {
+                          setDeleteError(null);
+                          setDeleteTarget(c);
+                          setConfirmOpen(true);
+                        }}
                       >
                         Remove
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </CardBody>
+      </Card>
 
-      {/* Add contact form */}
-      <section className="card" aria-labelledby="add-contact-title">
-        <h2 id="add-contact-title" style={{ marginBottom: '0.875rem' }}>Add a contact</h2>
-        <form onSubmit={onAdd}>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="contact-name">Full name</label>
-              <input
-                id="contact-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Alex Johnson"
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="contact-phone">Phone number</label>
-              <input
-                id="contact-phone"
+      <Card as="section" aria-labelledby="add-contact-title">
+        <CardHeader titleId="add-contact-title" title="Add a contact" />
+        <CardBody>
+          <form onSubmit={onAdd} className="flex flex-col gap-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Full name" value={name} onValueChange={setName} placeholder="Alex Johnson" autoComplete="off" isRequired />
+              <Input
+                label="Phone number"
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onValueChange={setPhone}
                 placeholder="+1 555 555 0100"
                 autoComplete="off"
-                aria-describedby="contact-phone-hint"
-                required
+                description="Include the country code, e.g. +1 555 555 0100 or +91 98765 43210."
+                classNames={{ input: 'font-mono' }}
+                isRequired
               />
             </div>
-            <div className="field short">
-              <label htmlFor="contact-role">Role</label>
-              <select
-                id="contact-role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as ContactRole)}
-              >
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>{r.label}</option>
-                ))}
-              </select>
+
+            <RadioGroup
+              label="Tier"
+              orientation="horizontal"
+              value={role}
+              onValueChange={(v) => setRole(v as ContactRole)}
+              description={selectedTier?.description}
+            >
+              {CONTACT_TIERS.map((t) => (
+                <RadioPill key={t.value} value={t.value}>
+                  {t.label}
+                </RadioPill>
+              ))}
+            </RadioGroup>
+
+            {formError && <Notice tone="sand" title="Couldn't add this contact">{formError}</Notice>}
+
+            <div>
+              <Button type="submit" tone="primary" isLoading={saving} startContent={saving ? undefined : <UserPlus aria-hidden="true" className="size-4" />}>
+                {saving ? 'Adding…' : 'Add contact'}
+              </Button>
             </div>
-          </div>
+          </form>
+        </CardBody>
+      </Card>
 
-          <p id="contact-phone-hint" className="hint" style={{ marginBottom: '0.875rem' }}>
-            Include the country code — e.g. +1 555 555 0100 or +91 98765 43210.
-          </p>
-
-          {formError && (
-            <div className="notice notice-error" role="alert" style={{ marginBottom: '0.75rem' }}>
-              <div><strong>Couldn't add this contact</strong>{formError}</div>
-            </div>
-          )}
-
-          <button type="submit" disabled={saving}>
-            {saving ? 'Adding…' : 'Add contact'}
-          </button>
-        </form>
-      </section>
-    </>
+      <ConfirmModal
+        isOpen={confirmOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setConfirmOpen(open);
+        }}
+        title={`Remove ${deleteTarget?.name ?? 'this contact'}?`}
+        confirmLabel="Remove contact"
+        cancelLabel="Keep contact"
+        onConfirm={confirmDelete}
+        isPending={deleting}
+        error={deleteError ? <Notice tone="sand" title="Couldn't remove this contact">{deleteError}</Notice> : undefined}
+      >
+        <p>
+          They will no longer receive a message if an alert is sent. This can&apos;t be undone; you can add them again
+          later.
+        </p>
+      </ConfirmModal>
+    </div>
   );
 }

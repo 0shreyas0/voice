@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 REVIEW_TIMEOUT_SECONDS = 30.0
 REVIEW_MAX_TOKENS = 8192  # includes thinking tokens; the summary itself is short
-BREAKDOWN_KEYS = ("stress", "breathing", "silence_seconds", "codeword_used", "indicators")
+BREAKDOWN_KEYS = ("stress", "breathing", "silence_seconds", "codeword_used", "manual_trigger", "indicators")
 
 SYSTEM_PROMPT = """You write a short, plain-language, factual summary of a resolved SilentSignal
 alert event for the user's history page. Input is structured event data

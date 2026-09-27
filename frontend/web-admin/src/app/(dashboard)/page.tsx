@@ -1,28 +1,29 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { api, errorMessage, type AdminAlert } from '../../api';
-import { SeverityBadge, StatusBadge, TestBadge } from '../../components/Badges';
-import HealthPanel from '../../components/HealthPanel';
-import { formatDateTime, formatRelative, mapsLink, signalSummary } from '../../format';
+import { AlertTriageTable } from '../../components/domain/AlertTriageTable';
+import { SeverityLegend } from '../../components/domain/Badges';
+import { KpiRow, KpiTile } from '../../components/domain/KpiTile';
+import { Toggle } from '../../components/ui/Field';
+import { LiveDot } from '../../components/ui/LiveDot';
+import { Notice } from '../../components/ui/Notice';
+import { Panel } from '../../components/ui/Panel';
+import { Caption, Mono, PageHeader } from '../../components/ui/Text';
 
 const POLL_MS = 5000;
 
-export default function DashboardPage() {
-  const router = useRouter();
+export default function TriageBoardPage() {
   const [alerts, setAlerts] = useState<AdminAlert[] | null>(null);
   const [showTest, setShowTest] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
 
+  // Poll every 5 s; the next request is scheduled only after the previous one settles (no overlap).
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
     const load = async () => {
-      setRefreshing(true);
       try {
         // Max page size: closed alerts are filtered client-side, so a small page could hide older open ones.
         const rows = await api.listAlerts({ include_test: showTest, limit: 500 });
@@ -33,10 +34,7 @@ export default function DashboardPage() {
       } catch (err) {
         if (!cancelled) setError(errorMessage(err));
       } finally {
-        if (!cancelled) {
-          setRefreshing(false);
-          timer = window.setTimeout(load, POLL_MS);
-        }
+        if (!cancelled) timer = window.setTimeout(load, POLL_MS);
       }
     };
     load();
@@ -47,111 +45,61 @@ export default function DashboardPage() {
   }, [showTest]);
 
   const active = (alerts ?? []).filter((a) => a.status !== 'closed');
-  const awaiting = active.filter((a) => a.status === 'new' || a.status === 'assigned').length;
-  const escalated = active.filter((a) => a.status === 'escalated').length;
+  const count = (pred: (a: AdminAlert) => boolean) => (alerts ? active.filter(pred).length : null);
 
   return (
     <>
-      <div className="page-title-row">
-        <div>
-          <h1>Active alerts</h1>
-          <p className="lede">Every alert that isn’t closed, newest first. Refreshes every 5 seconds.</p>
-        </div>
-        <p className="muted refresh-note" aria-live="off">
-          {updatedAt ? `Updated ${updatedAt.toLocaleTimeString()}` : 'Loading…'}
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Operations"
+        title="Active triage"
+        description="Every alert that isn’t closed, newest first."
+        aside={
+          <>
+            <span className="flex items-center gap-2 text-sm text-ink-2" aria-live="off">
+              <LiveDot active={!!updatedAt && !error} />
+              {updatedAt ? (
+                <span>
+                  Live, every 5 s · updated <Mono>{updatedAt.toLocaleTimeString()}</Mono>
+                </span>
+              ) : (
+                'Loading…'
+              )}
+            </span>
+            <Toggle isSelected={showTest} onValueChange={setShowTest}>
+              Include test alerts
+            </Toggle>
+          </>
+        }
+      />
 
-      <HealthPanel compact />
+      {error && <Notice tone="caution">Couldn’t refresh alerts: {error}</Notice>}
 
-      <div className="filter-row">
-        <label className="checkbox">
-          <input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} />
-          Show test alerts
-        </label>
-      </div>
+      <KpiRow label="Summary">
+        <KpiTile label="Active" value={count(() => true)} hint="Not closed" />
+        <KpiTile label="Awaiting acknowledgement" value={count((a) => a.status === 'new' || a.status === 'assigned')} hint="New or assigned" />
+        <KpiTile label="Escalated" value={count((a) => a.status === 'escalated')} hint="Status escalated" />
+        <KpiTile label="High severity" value={count((a) => a.severity === 'high')} hint="Among active" />
+        <KpiTile label="Unassigned" value={count((a) => a.assigned_operator_id === null)} hint="No operator yet" />
+      </KpiRow>
 
-      {error && (
-        <div className="notice notice-error" role="alert">
-          Couldn't refresh alerts: {error}
-        </div>
-      )}
-
-      {alerts && (
-        <div className="tiles kpis" aria-label="Summary">
-          <div className="tile">
-            <span className="tile-label">Active</span>
-            <span className="tile-value">{active.length}</span>
-          </div>
-          <div className="tile">
-            <span className="tile-label">Awaiting acknowledgement</span>
-            <span className="tile-value">{awaiting}</span>
-          </div>
-          <div className="tile">
-            <span className="tile-label">Escalated</span>
-            <span className="tile-value">{escalated}</span>
-          </div>
-        </div>
-      )}
-
-      <section className={`card${refreshing && alerts ? ' is-refreshing' : ''}`} aria-labelledby="active-title">
-        <h2 id="active-title" className="visually-hidden">
-          Active alert list
-        </h2>
-        {!alerts && !error && <p className="muted">Loading…</p>}
-        {alerts && active.length === 0 && <p className="muted">No active alerts. All clear.</p>}
-        {active.length > 0 && (
-          <div className="table-wrap">
-            <table className="clickable">
-              <thead>
-                <tr>
-                  <th scope="col">Severity</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Triggered</th>
-                  <th scope="col">Signals</th>
-                  <th scope="col">Assigned to</th>
-                  <th scope="col">Location</th>
-                </tr>
-              </thead>
-              <tbody>
-                {active.map((a) => {
-                  const link = mapsLink(a.location_lat, a.location_lng);
-                  return (
-                    <tr key={a.id} onClick={() => router.push(`/alerts/${encodeURIComponent(a.id)}`)}>
-                      <td>
-                        <SeverityBadge severity={a.severity} />
-                      </td>
-                      <td>
-                        <span className="badge-row">
-                          <StatusBadge status={a.status} />
-                          {a.is_test && <TestBadge />}
-                        </span>
-                      </td>
-                      <td>
-                        <Link href={`/alerts/${encodeURIComponent(a.id)}`} onClick={(e) => e.stopPropagation()}>
-                          {formatRelative(a.triggered_at)}
-                        </Link>
-                        <div className="hint">{formatDateTime(a.triggered_at)}</div>
-                      </td>
-                      <td>{signalSummary(a.confidence_breakdown)}</td>
-                      <td>{a.assigned_operator_email ?? <span className="muted">Unassigned</span>}</td>
-                      <td>
-                        {link ? (
-                          <a href={link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                            Map<span className="visually-hidden"> (opens in a new tab)</span>
-                          </a>
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      <Panel
+        title="Open alerts"
+        titleId="open-alerts-title"
+        actions={alerts && <Caption>{active.length.toLocaleString()} shown</Caption>}
+        flush
+      >
+        {alerts ? (
+          <AlertTriageTable alerts={active} />
+        ) : (
+          <Caption className="p-4">{error ? 'No alert data yet.' : 'Loading…'}</Caption>
         )}
-      </section>
+        <div className="flex flex-col gap-2 border-t border-hairline px-4 py-3">
+          <SeverityLegend />
+          <Caption>
+            Score is the fusion score / that user&rsquo;s trigger threshold, from the alert&rsquo;s confidence breakdown.
+          </Caption>
+        </div>
+      </Panel>
     </>
   );
 }

@@ -1,0 +1,30 @@
+/* Safe Havens plugin: calm overrides for Leaflet's own chrome. Uses the host's shared design tokens
+   (--ss-* CSS variables). Selectors are doubled (.ss-map.leaflet-container) to outrank leaflet.css. */
+
+.ss-map.leaflet-container {
+  font: inherit;
+  background: var(--ss-surface-muted);
+}
+
+.ss-map.leaflet-container a {
+  color: var(--ss-route);
+}
+
+.ss-map.leaflet-container .leaflet-control-attribution {
+  margin: 0;
+  padding: 0 8px;
+  border-top-left-radius: 8px;
+  background: color-mix(in srgb, var(--ss-surface) 88%, transparent);
+  color: var(--ss-ink-2);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+.ss-map.leaflet-container .leaflet-marker-icon.ss-marker {
+  border-radius: 9999px;
+}
+
+.ss-map.leaflet-container .leaflet-marker-icon.ss-marker:focus-visible {
+  outline: 2px solid var(--ss-route);
+  outline-offset: 2px;
+}

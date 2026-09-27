@@ -43,6 +43,22 @@ describe('api client', () => {
     assert.deepEqual(seen[0].body, { amplitude_db: [-30, -60], frame_ms: 100, silence_seconds: 0.1, transcript: 'hello' });
   });
 
+  it('sends the manual trigger (hold to notify) with location on evaluate', async () => {
+    const { api, seen } = setup(() => ({
+      status: 200,
+      body: { trigger: true, confidence_breakdown: { reason: 'manual' }, alert_event_id: 'a-9', pending_alert_id: null },
+    }));
+    const res = await api.evaluate({ manual_trigger: true, location_lat: 40.75, location_lng: -73.98 });
+    assert.equal(seen[0].url, 'http://api.test/api/detection/evaluate');
+    assert.equal(seen[0].method, 'POST');
+    assert.equal(seen[0].headers.Authorization, 'Bearer tok-123');
+    assert.deepEqual(seen[0].body, { manual_trigger: true, location_lat: 40.75, location_lng: -73.98 });
+    assert.equal(res.alert_event_id, 'a-9');
+
+    await api.evaluate({ manual_trigger: true });
+    assert.deepEqual(seen[1].body, { manual_trigger: true }, 'no location keys when location is unknown');
+  });
+
   it('cancel and confirm resolve the alert as specified', async () => {
     const { api, seen } = setup();
     await api.cancelAlert('a-1');

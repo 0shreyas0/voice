@@ -4,7 +4,7 @@
 import * as Location from 'expo-location';
 import type { LocationProvider } from './detection/loop';
 
-export function startLocation(): LocationProvider & { stop(): void } {
+export function startLocation(onUpdate?: (loc: { lat: number; lng: number }) => void): LocationProvider & { stop(): void } {
   let latest: { lat: number; lng: number } | null = null;
   let subscription: { remove(): void } | null = null;
   let stopped = false;
@@ -17,6 +17,7 @@ export function startLocation(): LocationProvider & { stop(): void } {
         { accuracy: Location.Accuracy.Balanced, timeInterval: 10000, distanceInterval: 10 },
         (pos) => {
           latest = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          if (!stopped) onUpdate?.(latest);
         },
       );
       if (stopped) sub.remove();

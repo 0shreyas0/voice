@@ -179,6 +179,29 @@ def test_confirm_during_window_dispatches_immediately(client, protected_user, mo
     assert s["active_alert_id"] is None  # already resolved, so not left "active"
 
 
+def test_manual_trigger_then_confirm_dispatches_immediately(client, protected_user, monkeypatch):
+    # The app's press & hold control: evaluate(manual_trigger) -> fusion trigger -> confirm -> dispatch now.
+    monkeypatch.setenv("CANCEL_WINDOW_SECONDS", "30")
+    user = protected_user
+    r = evaluate(client, user, manual_trigger=True, location_lat=LAT, location_lng=LNG)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["trigger"] is True and body["alert_event_id"]
+    b = body["confidence_breakdown"]
+    assert b["reason"] == "manual" and b["manual_trigger"] is True and b["codeword_used"] is False
+    started = time.monotonic()
+    r = client.post(f"/api/alerts/{body['alert_event_id']}/resolve", headers=user["headers"],
+                    json={"resolution": "confirmed"})
+    assert r.status_code == 200
+    dispatches = wait_for(lambda: len(d := detail(client, user, body["alert_event_id"])["dispatches"]) == 2 and d)
+    assert time.monotonic() - started < 10  # did not wait for the 30 s countdown
+    assert all(location_link(LAT, LNG) in d["message_sent"] for d in dispatches)
+
+
+def test_manual_trigger_requires_active_session(client, make_user):
+    assert evaluate(client, make_user(), manual_trigger=True).status_code == 409
+
+
 def test_duplicate_trigger_while_pending_returns_existing(client, protected_user, monkeypatch):
     monkeypatch.setenv("CANCEL_WINDOW_SECONDS", "30")
     user = protected_user

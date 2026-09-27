@@ -1,12 +1,38 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { cn } from '@heroui/react';
+import { RefreshCw } from 'lucide-react';
 import { actionError, api, errorMessage, hasRole, type DailyRollup } from '../../../api';
 import { useAuth } from '../../../auth';
-import DailyChart from '../../../components/DailyChart';
+import { ColumnChart } from '../../../components/domain/DailyChart';
+import { KpiRow, KpiTile } from '../../../components/domain/KpiTile';
+import { Button } from '../../../components/ui/Button';
+import { Notice } from '../../../components/ui/Notice';
+import { Panel } from '../../../components/ui/Panel';
+import { Segmented } from '../../../components/ui/Segmented';
+import { DataTable, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '../../../components/ui/Table';
+import { Caption, Mono, PageHeader } from '../../../components/ui/Text';
 import { formatLongDay, formatSeconds, toNumber } from '../../../format';
 
-const RANGES = [7, 30, 90];
+const RANGES = [7, 30, 90].map((d) => ({ value: d, label: `${d} days` }));
+
+type CountKey = 'total_alerts' | 'alerts_cancelled' | 'alerts_confirmed' | 'alerts_escalated';
+
+const OUTCOMES: { key: CountKey; title: string; note: string }[] = [
+  { key: 'alerts_cancelled', title: 'Cancelled by user', note: 'resolution = cancelled' },
+  { key: 'alerts_confirmed', title: 'Confirmed', note: 'resolution = confirmed' },
+  { key: 'alerts_escalated', title: 'Ever escalated', note: 'moved to escalated at any point' },
+];
+
+const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+
+/** Unit for the resolution-time axis, picked from the largest value so ticks stay readable. */
+function timeUnit(maxSeconds: number) {
+  if (maxSeconds >= 7200) return { div: 3600, suffix: 'h', name: 'hours' };
+  if (maxSeconds >= 120) return { div: 60, suffix: 'min', name: 'minutes' };
+  return { div: 1, suffix: 's', name: 'seconds' };
+}
 
 export default function AnalyticsPage() {
   const { session } = useAuth();
@@ -58,122 +84,141 @@ export default function AnalyticsPage() {
 
   const ascending = [...(rows ?? [])].sort((a, b) => a.day.localeCompare(b.day));
   const newestFirst = [...ascending].reverse();
-  const sum = (key: 'total_alerts' | 'alerts_cancelled' | 'alerts_confirmed' | 'alerts_escalated') =>
-    ascending.reduce((acc, r) => acc + (r[key] ?? 0), 0);
+  const sum = (key: CountKey) => (rows ? ascending.reduce((acc, r) => acc + (r[key] ?? 0), 0) : null);
+  const outcomeMax = Math.max(0, ...ascending.flatMap((r) => OUTCOMES.map((o) => r[o.key] ?? 0)));
+  const resolution = ascending.map((r) => toNumber(r.avg_resolution_seconds));
+  const unit = timeUnit(Math.max(0, ...resolution.filter((v): v is number => v !== null)));
+  const hasRows = ascending.length > 0;
 
   return (
     <>
-      <div className="page-title-row">
-        <div>
-          <h1>Analytics</h1>
-          <p className="lede">
-            Daily figures from the analytics rollup (recomputed on a schedule; test alerts excluded).
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Reporting"
+        title="Analytics"
+        description="Daily figures from the analytics rollup, recomputed on a schedule. Days are UTC dates; test alerts are excluded; days without a rollup row are not shown."
+      />
 
-      <div className="filter-row">
-        <div className="field field-inline-label">
-          <label htmlFor="range">Range</label>
-          <select id="range" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {RANGES.map((d) => (
-              <option key={d} value={d}>
-                Last {d} days
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* One filter row, above everything it scopes. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented label="Range" options={RANGES} value={days} onChange={setDays} />
         {canRun && (
-          <button type="button" className="secondary" onClick={runRollup} disabled={running}>
-            {running ? 'Running…' : 'Run rollup now'}
-          </button>
+          <Button isLoading={running} startContent={!running && <RefreshCw size={16} strokeWidth={2} aria-hidden />} onPress={runRollup}>
+            Run rollup now
+          </Button>
         )}
       </div>
 
-      {runMsg && (
-        <div className={`notice ${runMsg.ok ? 'notice-success' : 'notice-error'}`} role={runMsg.ok ? 'status' : 'alert'}>
-          {runMsg.text}
-        </div>
-      )}
-      {error && (
-        <div className="notice notice-error" role="alert">
-          {error}
-        </div>
-      )}
-      {!rows && !error && <p className="muted">Loading…</p>}
+      {runMsg && <Notice tone={runMsg.ok ? 'success' : 'caution'}>{runMsg.text}</Notice>}
+      {error && <Notice tone="caution">{error}</Notice>}
+      {!rows && !error && <Caption>Loading…</Caption>}
 
       {rows && (
-        <div className={loading ? 'is-refreshing' : undefined}>
-          <div className="tiles kpis">
-            <div className="tile">
-              <span className="tile-label">Total alerts</span>
-              <span className="tile-value">{sum('total_alerts').toLocaleString()}</span>
-            </div>
-            <div className="tile">
-              <span className="tile-label">Cancelled</span>
-              <span className="tile-value">{sum('alerts_cancelled').toLocaleString()}</span>
-            </div>
-            <div className="tile">
-              <span className="tile-label">Confirmed</span>
-              <span className="tile-value">{sum('alerts_confirmed').toLocaleString()}</span>
-            </div>
-            <div className="tile">
-              <span className="tile-label">Escalated</span>
-              <span className="tile-value">{sum('alerts_escalated').toLocaleString()}</span>
-            </div>
-          </div>
+        // A refetch keeps the previous render at reduced opacity: no skeleton, no layout jump.
+        <div className={cn('flex flex-col gap-6 transition-opacity duration-200 ease-snap', loading && 'opacity-60')} aria-busy={loading}>
+          <KpiRow label={`Totals for the last ${days} days`}>
+            <KpiTile label="Total alerts" value={sum('total_alerts')} hint={`Last ${days} days`} />
+            <KpiTile label="Cancelled by user" value={sum('alerts_cancelled')} hint={`Last ${days} days`} />
+            <KpiTile label="Confirmed" value={sum('alerts_confirmed')} hint={`Last ${days} days`} />
+            <KpiTile label="Ever escalated" value={sum('alerts_escalated')} hint={`Last ${days} days`} />
+          </KpiRow>
 
-          <section className="card" aria-labelledby="chart-title">
-            <h2 id="chart-title">Alerts per day</h2>
-            {ascending.length === 0 ? (
-              <p className="muted">
+          {!hasRows ? (
+            <Panel title="No data" titleId="no-data-title">
+              <Caption>
                 No rollup rows in this range yet.{canRun ? ' Run the rollup to compute today’s figures.' : ''}
-              </p>
-            ) : (
-              <DailyChart rows={ascending} />
-            )}
-          </section>
+              </Caption>
+            </Panel>
+          ) : (
+            <>
+              <Panel title="Alerts per day" titleId="chart-total-title">
+                <ColumnChart
+                  rows={ascending}
+                  value={(r) => r.total_alerts ?? 0}
+                  describe={(_, v) => plural(v, 'alert')}
+                  seriesLabel="Total alerts"
+                  extra={(r) => [
+                    { label: 'Cancelled', value: String(r.alerts_cancelled ?? 0) },
+                    { label: 'Confirmed', value: String(r.alerts_confirmed ?? 0) },
+                    { label: 'Ever escalated', value: String(r.alerts_escalated ?? 0) },
+                    { label: 'Avg resolution', value: formatSeconds(toNumber(r.avg_resolution_seconds)) },
+                  ]}
+                />
+              </Panel>
 
-          {newestFirst.length > 0 && (
-            <section className="card" aria-labelledby="table-title">
-              <h2 id="table-title">Daily breakdown</h2>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Day</th>
-                      <th scope="col" className="num">
-                        Total
-                      </th>
-                      <th scope="col" className="num">
-                        Cancelled
-                      </th>
-                      <th scope="col" className="num">
-                        Confirmed
-                      </th>
-                      <th scope="col" className="num">
-                        Escalated
-                      </th>
-                      <th scope="col" className="num">
-                        Avg resolution
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {newestFirst.map((r) => (
-                      <tr key={r.day}>
-                        <th scope="row">{formatLongDay(r.day)}</th>
-                        <td className="num">{r.total_alerts ?? 0}</td>
-                        <td className="num">{r.alerts_cancelled ?? 0}</td>
-                        <td className="num">{r.alerts_confirmed ?? 0}</td>
-                        <td className="num">{r.alerts_escalated ?? 0}</td>
-                        <td className="num">{formatSeconds(toNumber(r.avg_resolution_seconds))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+              <Panel title="Outcomes per day" titleId="chart-outcomes-title" eyebrow="Shared scale">
+                <Caption className="mb-4">
+                  Escalations overlap the other two (an escalated alert can later be confirmed), so these are separate
+                  charts rather than one stack.
+                </Caption>
+                <div className="grid gap-6 lg:grid-cols-3">
+                  {OUTCOMES.map((o) => (
+                    <figure key={o.key} className="flex min-w-0 flex-col gap-2">
+                      <figcaption>
+                        <span className="block text-lg text-ink">{o.title}</span>
+                        <Mono className="text-sm text-ink-2">{o.note}</Mono>
+                      </figcaption>
+                      <ColumnChart
+                        rows={ascending}
+                        value={(r) => r[o.key] ?? 0}
+                        describe={(_, v) => plural(v, 'alert')}
+                        seriesLabel={o.title}
+                        yMax={outcomeMax}
+                        plotHeight={128}
+                      />
+                    </figure>
+                  ))}
+                </div>
+              </Panel>
+
+              <Panel title="Average resolution time" titleId="chart-resolution-title" eyebrow={`Axis in ${unit.name}`}>
+                <ColumnChart
+                  rows={ascending}
+                  value={(r) => {
+                    const s = toNumber(r.avg_resolution_seconds);
+                    return s === null ? null : s / unit.div;
+                  }}
+                  describe={(r) => formatSeconds(toNumber(r.avg_resolution_seconds))}
+                  short={(v) => `${Number.isInteger(v) ? v : v.toFixed(1)} ${unit.suffix}`}
+                  seriesLabel="Mean time from trigger to resolution"
+                  nullText="No resolved alerts"
+                />
+              </Panel>
+
+              <Panel title="Daily breakdown" titleId="table-title" eyebrow="Table view" flush>
+                <DataTable aria-label="Daily breakdown" maxHeightClass="max-h-[560px]">
+                  <TableHeader>
+                    <TableColumn>Day (UTC)</TableColumn>
+                    <TableColumn align="end">Total</TableColumn>
+                    <TableColumn align="end">Cancelled</TableColumn>
+                    <TableColumn align="end">Confirmed</TableColumn>
+                    <TableColumn align="end">Ever escalated</TableColumn>
+                    <TableColumn align="end">Avg resolution</TableColumn>
+                  </TableHeader>
+                  <TableBody items={newestFirst}>
+                    {(r) => (
+                      <TableRow key={r.day}>
+                        <TableCell>{formatLongDay(r.day)}</TableCell>
+                        <TableCell className="text-right">
+                          <Mono>{r.total_alerts ?? 0}</Mono>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Mono>{r.alerts_cancelled ?? 0}</Mono>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Mono>{r.alerts_confirmed ?? 0}</Mono>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Mono>{r.alerts_escalated ?? 0}</Mono>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Mono>{formatSeconds(toNumber(r.avg_resolution_seconds))}</Mono>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </DataTable>
+              </Panel>
+            </>
           )}
         </div>
       )}

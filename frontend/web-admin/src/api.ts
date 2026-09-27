@@ -30,10 +30,14 @@ export interface ConfidenceBreakdown {
   breathing?: number;
   silence_seconds?: number;
   codeword_used?: boolean;
+  /** The user held the phone app's "notify circle" control. */
+  manual_trigger?: boolean;
   score?: number;
   threshold?: number;
   sensitivity_level?: string;
   indicators?: string[];
+  min_indicators?: number;
+  reason?: string;
   [key: string]: unknown;
 }
 
@@ -152,11 +156,14 @@ export const ROLE_LABELS: Record<Role, string> = { super_admin: 'Super admin', a
 
 export class ApiError extends Error {
   readonly status: number;
+  /** Per-field messages from a FastAPI validation error (`detail[].loc` → msg), e.g. `{ name: '…' }`. */
+  readonly fields: Record<string, string>;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, fields: Record<string, string> = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.fields = fields;
   }
 }
 
@@ -183,6 +190,20 @@ function detailMessage(body: unknown, status: number): string {
     }
   }
   return `Request failed (HTTP ${status}).`;
+}
+
+function detailFields(body: unknown): Record<string, string> {
+  const fields: Record<string, string> = {};
+  const detail = body && typeof body === 'object' ? (body as { detail?: unknown }).detail : undefined;
+  if (!Array.isArray(detail)) return fields;
+  for (const item of detail) {
+    if (!item || typeof item !== 'object') continue;
+    const { loc, msg } = item as { loc?: unknown; msg?: unknown };
+    if (!Array.isArray(loc) || typeof msg !== 'string') continue;
+    const field = loc.filter((part) => part !== 'body').join('.');
+    if (field && !fields[field]) fields[field] = msg.replace(/^Value error, /, '');
+  }
+  return fields;
 }
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -228,7 +249,7 @@ async function request<T>(
       clearSession();
       unauthorizedHandler?.();
     }
-    throw new ApiError(res.status, detailMessage(data, res.status));
+    throw new ApiError(res.status, detailMessage(data, res.status), detailFields(data));
   }
   return data as T;
 }

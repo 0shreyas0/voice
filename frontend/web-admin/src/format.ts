@@ -103,17 +103,26 @@ export const RULE_TYPE_LABELS: Record<RuleType, string> = {
   route_by_severity: 'Route by severity',
 };
 
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** One-line signal summary for tables, e.g. "Code word · stress 82% · silence 14 s". */
-export function signalSummary(b: ConfidenceBreakdown | null): string {
-  if (!b) return '—';
-  const parts: string[] = [];
-  if (b.codeword_used === true) parts.push('Code word');
-  if (isNum(b.stress)) parts.push(`stress ${Math.round(b.stress * 100)}%`);
-  if (isNum(b.breathing)) parts.push(`breathing ${Math.round(b.breathing * 100)}%`);
-  if (isNum(b.silence_seconds) && b.silence_seconds > 0) parts.push(`silence ${formatSeconds(b.silence_seconds)}`);
-  return parts.length ? parts.join(' · ') : '—';
+export const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+
+export interface SignalPart {
+  label: string;
+  /** Numeric reading, rendered in mono. */
+  value?: string;
+}
+
+/** Signals in a breakdown for one-line summaries, e.g. Code word · stress 82% · silence 14 s. */
+export function signalParts(b: ConfidenceBreakdown | null): SignalPart[] {
+  if (!b) return [];
+  const parts: SignalPart[] = [];
+  if (b.codeword_used === true) parts.push({ label: 'Code word' });
+  if (b.manual_trigger === true) parts.push({ label: 'Manual hold' });
+  if (isNum(b.stress)) parts.push({ label: 'stress', value: formatPercent(b.stress) });
+  if (isNum(b.breathing)) parts.push({ label: 'breathing', value: formatPercent(b.breathing) });
+  if (isNum(b.silence_seconds) && b.silence_seconds > 0) parts.push({ label: 'silence', value: formatSeconds(b.silence_seconds) });
+  return parts;
 }
 
 export function formatDetails(details: Record<string, unknown> | null): string {

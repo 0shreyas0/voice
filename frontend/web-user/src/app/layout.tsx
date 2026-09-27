@@ -1,26 +1,33 @@
 import type { Metadata } from 'next';
+import { DM_Mono, DM_Sans } from 'next/font/google';
 import './globals.css';
+import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'SilentSignal',
   description: 'Voice-based distress detection. Configure trusted contacts, safety phrases and review alert history.',
 };
 
-import { AuthProvider } from './providers';
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  axes: ['opsz'],
+  display: 'swap',
+  variable: '--font-dm-sans',
+});
+
+const dmMono = DM_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  display: 'swap',
+  variable: '--font-dm-mono',
+});
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body>
-        <AuthProvider>{children}</AuthProvider>
+    // next-themes sets the `dark` class before paint; suppressHydrationWarning covers that one attribute.
+    <html lang="en" className={`${dmSans.variable} ${dmMono.variable}`} suppressHydrationWarning>
+      <body className="bg-canvas text-ink">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

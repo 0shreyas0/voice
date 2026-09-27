@@ -3,7 +3,7 @@
 Pure function: no I/O, no network, no LLM. The only authority that can fire a real alert.
 
 Decision rule:
-1. Codeword spoken -> trigger, regardless of any score.
+1. Codeword spoken or manual trigger (press & hold in the app) -> trigger, regardless of any score.
 2. Otherwise trigger only if BOTH:
    - at least MIN_INDICATORS individual indicators fired, and
    - the weighted score >= the threshold for the user's sensitivity level.
@@ -14,6 +14,7 @@ Signals (missing or None -> 0 / False; numbers are clamped):
     breathing        0..1   breathing irregularity proxy
     silence_seconds  >= 0   prolonged silence
     codeword_used    bool
+    manual_trigger   bool   the user deliberately held the app's notify control
 """
 import math
 
@@ -46,6 +47,14 @@ def _number(name: str, value, upper: float | None) -> float:
     return min(value, upper) if upper is not None else value
 
 
+def _flag(name: str, value) -> bool:
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise ValueError(f"{name} must be a bool")
+    return value
+
+
 def fuse(signals: dict, sensitivity_level: str) -> dict:
     """Return {"trigger": bool, "confidence_breakdown": dict}. Raises ValueError on bad input."""
     if sensitivity_level not in THRESHOLDS:
@@ -56,11 +65,8 @@ def fuse(signals: dict, sensitivity_level: str) -> dict:
     stress = _number("stress", signals.get("stress"), 1.0)
     breathing = _number("breathing", signals.get("breathing"), 1.0)
     silence_seconds = _number("silence_seconds", signals.get("silence_seconds"), None)
-    codeword_used = signals.get("codeword_used")
-    if codeword_used is None:
-        codeword_used = False
-    if not isinstance(codeword_used, bool):
-        raise ValueError("codeword_used must be a bool")
+    codeword_used = _flag("codeword_used", signals.get("codeword_used"))
+    manual_trigger = _flag("manual_trigger", signals.get("manual_trigger"))
 
     silence_norm = min(silence_seconds / SILENCE_FULL_SECONDS, 1.0)
     score = round(
@@ -79,9 +85,13 @@ def fuse(signals: dict, sensitivity_level: str) -> dict:
     signal_indicator_count = len(indicators)
     if codeword_used:
         indicators.append("codeword")
+    if manual_trigger:
+        indicators.append("manual")
 
     if codeword_used:
         trigger, reason = True, "codeword"
+    elif manual_trigger:
+        trigger, reason = True, "manual"
     elif signal_indicator_count < MIN_INDICATORS:
         trigger, reason = False, "insufficient_indicators"
     elif score < threshold:
@@ -96,6 +106,7 @@ def fuse(signals: dict, sensitivity_level: str) -> dict:
             "breathing": breathing,
             "silence_seconds": silence_seconds,
             "codeword_used": codeword_used,
+            "manual_trigger": manual_trigger,
             "score": score,
             "threshold": threshold,
             "sensitivity_level": sensitivity_level,

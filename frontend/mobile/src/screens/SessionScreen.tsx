@@ -1,16 +1,31 @@
-// G.12 protected session + G.14 trigger / cancel / confirm.
+// Journey Hub: G.12 protected session + G.14 trigger / cancel / confirm + the manual "hold to notify".
 // The backend decides triggers (fusion engine) and dispatches after the countdown; this screen only
-// starts/stops protection, runs the detection loop, and lets the user cancel or confirm a pending alert.
+// starts/stops protection ("Start walk" / "End walk"), runs the detection loop, lets the user cancel or
+// confirm a pending alert, and sends the manual trigger when the anchor control is held.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { ApiError, type ApiClient, type Status, type User } from '../api/client';
-import { micTranscriptSupported, useMicSource } from '../audio/useMicSource';
+import { ApiError, type ApiClient, type Contact, type Status, type User } from '../api/client';
+import { notifyCircle } from '../api/notifyCircle';
+import { useMicSource } from '../audio/useMicSource';
+import {
+  AmbientWave,
+  CheckInCard,
+  ContactPills,
+  DeveloperPanel,
+  GuardStatusChip,
+  HoldToNotify,
+  NotifiedCard,
+  type LastCheck,
+} from '../components/domain';
+import { Button, Card, CardSection, IconButton, Note, Row, Screen, Text } from '../components/ui';
+import { SlidersHorizontal } from '../components/ui/icons';
 import { createFixtureSource, DEFAULT_MOCK_PHRASES } from '../detection/fixtureSource';
 import { FIXTURES } from '../detection/fixtures';
-import { createDetectionLoop, type DetectionLoop } from '../detection/loop';
+import { createDetectionLoop, type AudioSource, type DetectionLoop } from '../detection/loop';
 import { startLocation } from '../location';
-import { Body, Button, Card, ErrorText, Field, Heading, Muted, Row, Screen, Segmented, Title } from '../ui';
+import { SafeHavenModule } from '../plugins/safe_havens';
+import { useCurrentLocation } from '../useCurrentLocation';
 
 function KeepAwake() {
   // Expo Go stops listening when the screen sleeps. Browsers may refuse the wake lock; don't throw on unmount then.
@@ -20,12 +35,7 @@ function KeepAwake() {
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : e instanceof Error ? e.message : String(e));
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-
-const SOURCE_OPTIONS = [
-  { value: 'mic', label: 'Microphone' },
-  ...FIXTURES.map((f) => ({ value: f.fixture.name, label: `Mock: ${f.label}` })),
-];
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
 
 type Pending = { alertId: string; dispatchAt: string | null };
 
@@ -42,7 +52,9 @@ export function SessionScreen({
 }) {
   const mic = useMicSource();
   const loopRef = useRef<DetectionLoop | null>(null);
+  const audioRef = useRef<AudioSource | null>(null);
   const statusSeq = useRef(0);
+  const currentLocation = useCurrentLocation();
 
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState('');
@@ -53,12 +65,16 @@ export function SessionScreen({
   const [note, setNote] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const [resolving, setResolving] = useState(false);
-  const [, setTick] = useState(0); // re-render the countdown every 500 ms
+  const [contacts, setContacts] = useState<Contact[] | null>(null);
+  // Driven by our own confirm result: after a confirm the backend resolves the alert, so /api/status
+  // no longer reports it.
+  const [notified, setNotified] = useState<{ alertId: string; at: number } | null>(null);
+  const [notifying, setNotifying] = useState(false);
+  const [holdError, setHoldError] = useState('');
 
   const [source, setSource] = useState('mic');
-  const [showSource, setShowSource] = useState(false);
   const [phrases, setPhrases] = useState(DEFAULT_MOCK_PHRASES);
-  const [lastCheck, setLastCheck] = useState<{ at: number; breakdown: Record<string, unknown> | null } | null>(null);
+  const [lastCheck, setLastCheck] = useState<LastCheck | null>(null);
 
   const refreshStatus = useCallback(async () => {
     const seq = ++statusSeq.current; // only the newest response wins
@@ -80,10 +96,11 @@ export function SessionScreen({
   }, [refreshStatus]);
 
   useEffect(() => {
-    if (!pending) return;
-    const t = setInterval(() => setTick((n) => n + 1), 500);
-    return () => clearInterval(t);
-  }, [pending]);
+    api
+      .listContacts()
+      .then(setContacts)
+      .catch(() => setContacts([]));
+  }, [api]);
 
   useEffect(() => () => loopRef.current?.stop(), []);
 
@@ -101,6 +118,7 @@ export function SessionScreen({
     }
     const mock = FIXTURES.find((f) => f.fixture.name === source);
     const audio = mock ? createFixtureSource(mock.fixture, { phrases }) : mic;
+    audioRef.current = audio;
     const location = startLocation();
     const loop: DetectionLoop = createDetectionLoop({
       source: audio,
@@ -128,8 +146,8 @@ export function SessionScreen({
             location.stop();
             if (loopRef.current === loop) loopRef.current = null;
             setListening(false);
-            if (e.reason === 'exhausted') setNote('Mock audio finished. Protection stays on until you stop it.');
-            if (e.reason === 'protection_inactive') setNote('Protection was turned off.');
+            if (e.reason === 'exhausted') setNote('Mock audio finished. Your walk stays on until you end it.');
+            if (e.reason === 'protection_inactive') setNote('Your walk was ended.');
             if (e.reason === 'source_failed') api.stopSession().catch(() => {}).finally(refreshStatus);
             else refreshStatus();
             break;
@@ -167,7 +185,7 @@ export function SessionScreen({
         setNote('Check-in cancelled.');
       } else {
         await api.confirmAlert(pending.alertId);
-        setNote('Okay. Your trusted contacts are being notified.');
+        setNotified({ alertId: pending.alertId, at: Date.now() });
       }
       setPending(null);
     } catch (e) {
@@ -178,117 +196,125 @@ export function SessionScreen({
     }
   }
 
+  async function holdComplete() {
+    setNotifying(true);
+    setHoldError('');
+    try {
+      const res = await notifyCircle(api, { location: currentLocation });
+      if (res.kind === 'notified') {
+        setNotified({ alertId: res.alertId, at: Date.now() });
+        setPending(null);
+      } else {
+        // Confirm didn't go through; the backend still sends at dispatch_at, so show the countdown.
+        setPending({ alertId: res.alertId, dispatchAt: res.dispatchAt });
+      }
+    } catch (e) {
+      setHoldError(message(e));
+    } finally {
+      setNotifying(false);
+      refreshStatus();
+    }
+  }
+
   async function signOut() {
     if (listening || status?.protection_active) await stopProtection();
     onSignOut();
   }
 
+  const getLevel = useCallback(() => audioRef.current?.level?.() ?? null, []);
+
   const protectionOn = listening || !!status?.protection_active;
   const showCountdown = !!pending && !status?.active_alert_id;
-  const remaining =
-    pending?.dispatchAt != null ? Math.max(0, Math.ceil((Date.parse(pending.dispatchAt) - Date.now()) / 1000)) : null;
-  const mock = FIXTURES.find((f) => f.fixture.name === source);
-  const mockUsesPhrases = !!mock?.fixture.transcripts.some((t) => /\{(codeword|cancelword)\}/.test(t.text));
-  const b = lastCheck?.breakdown as { score?: number; threshold?: number; indicators?: string[] } | null | undefined;
+  const showNotified = !showCountdown && (!!notified || !!status?.active_alert_id);
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        <View className="gap-2">
+          <Note tone="invalid">{holdError}</Note>
+          <HoldToNotify onComplete={holdComplete} busy={notifying} />
+        </View>
+      }
+    >
       {listening && <KeepAwake />}
-      <Title>SilentSignal</Title>
-      <Muted>{`Signed in as ${user.name}`}</Muted>
 
-      {showCountdown && (
-        <Card>
-          <Heading>Check-in</Heading>
-          <Body>
-            {remaining === null
-              ? 'Your trusted contacts will be notified shortly.'
-              : remaining > 0
-                ? `Your trusted contacts will be notified in ${mmss(remaining)}.`
-                : 'Notifying your trusted contacts…'}
-          </Body>
-          <Button title="I'm OK — cancel" onPress={() => resolve('cancel')} busy={resolving} />
-          <Button variant="secondary" title="Send help now" onPress={() => resolve('confirm')} disabled={resolving} />
-          <Muted>Saying your cancel word also cancels it.</Muted>
-        </Card>
-      )}
+      <Row className="justify-between">
+        <GuardStatusChip active={protectionOn} />
+        <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} disabled={protectionOn} />
+      </Row>
 
-      {!!status?.active_alert_id && (
-        <Card>
-          <Heading>Your trusted contacts have been notified.</Heading>
-          <Muted>They received a message with the time and your location, if available.</Muted>
-        </Card>
-      )}
+      <View className="gap-1">
+        <Text variant="display">{`Hey, ${firstName(user.name)}`}</Text>
+        <Text variant="body">{protectionOn ? 'Your walk is on. Keep the app open.' : 'Where are you headed?'}</Text>
+      </View>
+
+      {showCountdown && pending ? (
+        <CheckInCard
+          dispatchAt={pending.dispatchAt}
+          resolving={resolving}
+          onCancel={() => resolve('cancel')}
+          onSendNow={() => resolve('confirm')}
+        />
+      ) : null}
+
+      {showNotified ? <NotifiedCard at={notified?.at ?? null} onDismiss={notified ? () => setNotified(null) : undefined} /> : null}
+
+      <SafeHavenModule userLocation={currentLocation} />
 
       <Card>
-        <Heading>{protectionOn ? 'Protection is on' : 'Protection is off'}</Heading>
-        <Muted>
-          {status?.protection_active && status.protection_started_at
-            ? `Since ${clock(status.protection_started_at)}${listening ? ' · listening on this device' : ' · not listening on this device'}`
-            : 'Start protection before a call or situation where you might need help. Keep the app open; put calls on speaker.'}
-        </Muted>
-        {status && <Muted>{`Sensitivity: ${status.sensitivity_level}`}</Muted>}
+        <CardSection className="gap-3">
+          <Row className="justify-between">
+            <Text variant="eyebrow">Walk</Text>
+            {status?.protection_active && status.protection_started_at ? (
+              <Text variant="mono">{`since ${clock(status.protection_started_at)}`}</Text>
+            ) : null}
+          </Row>
+          <AmbientWave active={listening} getLevel={getLevel} />
+          <Text variant="small">
+            {status?.protection_active
+              ? listening
+                ? 'Listening on this device.'
+                : 'On, but not listening on this device.'
+              : 'Start before you head out. Keep the app open and put calls on speaker.'}
+          </Text>
+          {status ? <Text variant="small" tone="ink-3">{`Sensitivity: ${status.sensitivity_level}`}</Text> : null}
+        </CardSection>
         <Button
-          title={protectionOn ? 'Stop protection' : 'Start protection'}
+          nested
+          size="lg"
+          variant={protectionOn ? 'secondary' : 'primary'}
+          title={protectionOn ? 'End walk' : 'Start walk'}
           onPress={protectionOn ? stopProtection : startProtection}
           busy={busy}
         />
-        <ErrorText>{error}</ErrorText>
-        <ErrorText>{loopError}</ErrorText>
-        <ErrorText>{statusError}</ErrorText>
-        {note ? <Muted>{note}</Muted> : null}
+        {error || loopError || statusError || note ? (
+          <CardSection>
+            <Note tone="invalid">{error}</Note>
+            <Note tone="invalid">{loopError}</Note>
+            <Note tone="invalid">{statusError}</Note>
+            <Note>{note}</Note>
+          </CardSection>
+        ) : null}
       </Card>
 
-      <Card>
-        <Button
-          variant="link"
-          title={`Audio source: ${SOURCE_OPTIONS.find((o) => o.value === source)?.label} ${showSource ? '▾' : '▸'}`}
-          onPress={() => setShowSource(!showSource)}
-        />
-        {showSource && (
-          <>
-            <Segmented options={SOURCE_OPTIONS} value={source} onChange={setSource} disabled={listening} />
-            {!mock ? (
-              <Muted>
-                {micTranscriptSupported
-                  ? 'Listens continuously to sound levels and spoken words on-device to detect configured distress codewords and vocal stress patterns.'
-                  : 'Microphone level analysis active. Ensure microphone permissions are granted.'}
-              </Muted>
-            ) : (
-              <>
-                <Muted>{mock.fixture.description}</Muted>
-                {mockUsesPhrases && (
-                  <>
-                    <Muted>Enter the words you configured (the app only ever sees them masked).</Muted>
-                    <Field
-                      label="Code word to replay"
-                      value={phrases.codeword}
-                      editable={!listening}
-                      onChangeText={(codeword) => setPhrases({ ...phrases, codeword })}
-                    />
-                    <Field
-                      label="Cancel word to replay"
-                      value={phrases.cancelword}
-                      editable={!listening}
-                      onChangeText={(cancelword) => setPhrases({ ...phrases, cancelword })}
-                    />
-                  </>
-                )}
-              </>
-            )}
-            {lastCheck && (
-              <Muted>
-                {`Last check ${new Date(lastCheck.at).toLocaleTimeString()}: score ${b?.score ?? '–'} / ${b?.threshold ?? '–'} · indicators: ${b?.indicators?.length ? b.indicators.join(', ') : 'none'}`}
-              </Muted>
-            )}
-          </>
-        )}
-      </Card>
+      <View className="gap-2">
+        <Row className="justify-between">
+          <Text variant="eyebrow">Circle</Text>
+          <Button variant="link" title="Edit" onPress={onEditSetup} disabled={protectionOn} />
+        </Row>
+        <ContactPills contacts={contacts} />
+      </View>
 
-      <Row>
-        <Button variant="link" title="Setup" onPress={onEditSetup} disabled={protectionOn} />
-        <Button variant="link" title="Sign out" onPress={signOut} />
-      </Row>
+      <DeveloperPanel
+        source={source}
+        onSourceChange={setSource}
+        phrases={phrases}
+        onPhrasesChange={setPhrases}
+        listening={listening}
+        lastCheck={lastCheck}
+      />
+
+      <Button variant="link" title="Sign out" onPress={signOut} />
     </Screen>
   );
 }

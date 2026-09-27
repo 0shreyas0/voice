@@ -40,6 +40,8 @@ export interface EvaluateRequest {
   transcript?: string;
   location_lat?: number;
   location_lng?: number;
+  /** "Press & hold to notify circle": the backend treats this as a trigger (reason 'manual'). */
+  manual_trigger?: boolean;
 }
 export interface EvaluateResponse {
   trigger: boolean;

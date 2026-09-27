@@ -3,7 +3,7 @@
 /evaluate, in order:
 1. pending alert + cancel word in transcript -> resolve it cancelled/cancelword, trigger=false
 2. amplitude_db -> extract_features(); explicitly supplied stress/breathing/silence win
-3. codeword_used = phrase_in_transcript(codeword, transcript)
+3. codeword_used = phrase_in_transcript(codeword, transcript); manual_trigger passed through
 4. fuse(signals, sensitivity_level)   (deterministic, no LLM)
 5. trigger -> alert_trigger.handle_trigger (dedupes against a pending/active alert)
 """
@@ -43,6 +43,7 @@ class EvaluateIn(BaseModel):
     audio_base64: str | None = Field(default=None)
     location_lat: float | None = Field(default=None, ge=-90, le=90)
     location_lng: float | None = Field(default=None, ge=-180, le=180)
+    manual_trigger: bool = False  # the user held the app's "notify circle" control
 
 
 def _transcribe_audio(audio_b64: str) -> str:
@@ -117,8 +118,9 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
         if getattr(body, name) is not None:
             signals[name] = getattr(body, name)
 
-    # 3. codeword
+    # 3. codeword / manual trigger
     signals["codeword_used"] = bool(config.get("codeword")) and phrase_in_transcript(config["codeword"], transcript)
+    signals["manual_trigger"] = body.manual_trigger
 
     # 4. deterministic fusion
     result = fuse(signals, config.get("sensitivity_level") or "medium")

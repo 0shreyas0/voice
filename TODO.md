@@ -134,3 +134,16 @@
 - [x] **DEMO.2** — Fix all demo-script failures _(Liaison deadline fixed with a fast model; remaining failures are Gemini quota/overload)_
 - [ ] **DEMO.3** — Run full demo script again, confirm clean pass
 - [x] **DEMO.4** — Safety guardrail checklist (MASTER_PROMPT.md §9) — all 10 items confirmed with passing tests _(9/9 applicable items have passing tests/evidence; item 4 N/A after Companion removal)_
+---
+
+## Stealth redesign + Safe Havens (2026-09-27)
+
+- [x] **SR.1** — Mellow Stealth design tokens (no red/orange; DM Sans + DM Mono) in web-user, web-admin and mobile.
+- [x] **SR.2** — Safe Havens plugin: pure types/service/config + sample provider + unit tests; droppable (verified by deleting it and re-typechecking).
+- [x] **SR.3** — Manual trigger through the fusion engine (`manual_trigger` signal, fixtures, detection-flow tests, admin severity high).
+- [x] **SR.4** — Mobile on Uniwind + HeroUI Native: intro → auth → Journey Hub (map + dropdown, wave, circle, hold-to-notify), setup restyle, haptics.
+- [x] **SR.5** — User web app on Tailwind v4 + HeroUI v2: dashboard, `/safe-places`, alerts, contacts, settings.
+- [x] **SR.6** — Admin console full 4C redesign on Tailwind v4 + HeroUI v2.
+- [ ] **SR.7** — Run the mobile app on a real Android device: WebView map + OSM tiles, haptics, HeroUI popovers, fonts, hold-to-notify end to end.
+- [ ] **SR.8** — Exercise admin write actions (acknowledge, assign, status, rules CRUD, rollup) and the operator-role view in the new console.
+- [ ] **SR.9** — Choose a production tile provider (CARTO key or other) and, if wanted, a real places/directions provider for Safe Havens.

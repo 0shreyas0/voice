@@ -1,0 +1,189 @@
+/* SilentSignal mobile — Uniwind (Tailwind v4) + HeroUI Native.
+ * Design tokens are shared with frontend/web-user and frontend/web-admin. Light + dark follow the system
+ * (Uniwind adaptive themes). Calm commute palette only: no red / orange / amber / rose / pink anywhere.
+ */
+@import 'tailwindcss';
+@import 'uniwind';
+@import 'heroui-native/styles';
+
+/* heroui-native >= 1.0.8 registers its own @source; kept explicit per the setup guide. */
+@source '../node_modules/heroui-native/lib';
+
+/* ---------- Raw token values per theme ---------- */
+@layer theme {
+  :root {
+    @variant light {
+      --ss-canvas: #f8fafc;
+      --ss-surface: #ffffff;
+      --ss-surface-muted: #f1f5f9;
+      --ss-ink: #0f172a;
+      --ss-ink-2: #475569;
+      --ss-ink-3: #94a3b8;
+      --ss-hairline: rgba(15, 23, 42, 0.07);
+      --ss-hairline-strong: rgba(15, 23, 42, 0.12);
+      --ss-accent: #0d7377;
+      --ss-accent-ink: #ffffff;
+      --ss-accent-soft: rgba(13, 115, 119, 0.08);
+      --ss-route: #2563eb;
+      --ss-invalid: #6a5832;
+      --ss-press: #e2e8f0;
+
+      /* HeroUI Native theme */
+      --background: var(--ss-canvas);
+      --foreground: var(--ss-ink);
+      --surface: var(--ss-surface);
+      --surface-foreground: var(--ss-ink);
+      --surface-secondary: var(--ss-surface-muted);
+      --surface-secondary-foreground: var(--ss-ink);
+      --surface-tertiary: var(--ss-surface-muted);
+      --surface-tertiary-foreground: var(--ss-ink);
+      --overlay: var(--ss-surface);
+      --overlay-foreground: var(--ss-ink);
+      --backdrop: rgba(15, 23, 42, 0.24);
+      --muted: var(--ss-ink-2);
+      --default: var(--ss-surface-muted);
+      --default-foreground: var(--ss-ink);
+      --accent: var(--ss-accent);
+      --accent-foreground: var(--ss-accent-ink);
+      --field-background: var(--ss-surface);
+      --field-foreground: var(--ss-ink);
+      --field-placeholder: var(--ss-ink-3);
+      --field-border: var(--ss-hairline-strong);
+      --success: var(--ss-accent);
+      --success-foreground: var(--ss-accent-ink);
+      /* danger / warning are "sand": calm, never alarming */
+      --warning: #a08756;
+      --warning-foreground: #0f172a;
+      --danger: #6a5832;
+      --danger-foreground: #f8fafc;
+      --segment: var(--ss-surface);
+      --segment-foreground: var(--ss-ink);
+      --border: var(--ss-hairline);
+      --separator: var(--ss-hairline-strong);
+      --focus: var(--ss-route);
+      --link: var(--ss-route);
+      --surface-shadow: 0 0 0 0 transparent;
+      --overlay-shadow: 0 8px 24px 0 rgba(15, 23, 42, 0.08);
+      --field-shadow: 0 0 0 0 transparent;
+    }
+
+    @variant dark {
+      --ss-canvas: #0f172a;
+      --ss-surface: #1e293b;
+      --ss-surface-muted: #172033;
+      --ss-ink: #f1f5f9;
+      --ss-ink-2: #cbd5e1;
+      --ss-ink-3: #64748b;
+      --ss-hairline: rgba(255, 255, 255, 0.09);
+      --ss-hairline-strong: rgba(255, 255, 255, 0.14);
+      --ss-accent: #14b8a6;
+      --ss-accent-ink: #0f172a;
+      --ss-accent-soft: rgba(20, 184, 166, 0.12);
+      --ss-route: #3b82f6;
+      --ss-invalid: #d4c29d;
+      --ss-press: #334155;
+
+      --background: var(--ss-canvas);
+      --foreground: var(--ss-ink);
+      --surface: var(--ss-surface);
+      --surface-foreground: var(--ss-ink);
+      --surface-secondary: var(--ss-surface-muted);
+      --surface-secondary-foreground: var(--ss-ink);
+      --surface-tertiary: var(--ss-surface-muted);
+      --surface-tertiary-foreground: var(--ss-ink);
+      --overlay: var(--ss-surface);
+      --overlay-foreground: var(--ss-ink);
+      --backdrop: rgba(0, 0, 0, 0.4);
+      --muted: var(--ss-ink-2);
+      --default: var(--ss-surface-muted);
+      --default-foreground: var(--ss-ink);
+      --accent: var(--ss-accent);
+      --accent-foreground: var(--ss-accent-ink);
+      --field-background: var(--ss-surface);
+      --field-foreground: var(--ss-ink);
+      --field-placeholder: var(--ss-ink-3);
+      --field-border: var(--ss-hairline-strong);
+      --success: var(--ss-accent);
+      --success-foreground: var(--ss-accent-ink);
+      --warning: #d4c29d;
+      --warning-foreground: #0f172a;
+      --danger: #d4c29d;
+      --danger-foreground: #0f172a;
+      --segment: var(--ss-surface-muted);
+      --segment-foreground: var(--ss-ink);
+      --border: var(--ss-hairline);
+      --separator: var(--ss-hairline-strong);
+      --focus: var(--ss-route);
+      --link: var(--ss-route);
+      --surface-shadow: 0 0 0 0 transparent;
+      --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.2) inset;
+      --field-shadow: 0 0 0 0 transparent;
+    }
+  }
+}
+
+/* ---------- Utilities (bg-canvas, text-ink-2, border-hairline, …) ---------- */
+@theme inline static {
+  --color-canvas: var(--ss-canvas);
+  --color-surface-muted: var(--ss-surface-muted);
+  --color-ink: var(--ss-ink);
+  --color-ink-2: var(--ss-ink-2);
+  --color-ink-3: var(--ss-ink-3);
+  --color-hairline: var(--ss-hairline);
+  --color-hairline-strong: var(--ss-hairline-strong);
+  --color-accent-ink: var(--ss-accent-ink);
+  --color-accent-soft: var(--ss-accent-soft);
+  --color-route: var(--ss-route);
+  --color-invalid: var(--ss-invalid);
+  /* HeroUI derives press highlights from this with colorKit, which can't parse its default color-mix(). */
+  --color-default-hover: var(--ss-press);
+}
+
+@theme static {
+  /* Same in both modes */
+  --color-anchor: #334155;
+  --color-anchor-pressed: #1e293b;
+  --color-anchor-highlight: rgba(255, 255, 255, 0.12);
+  --color-anchor-ink: #f8fafc;
+  --color-live: #10b981;
+  --color-sand-100: #f3ede0;
+  --color-sand-300: #d4c29d;
+  --color-sand-500: #a08756;
+  --color-sand-700: #6a5832;
+}
+
+@theme {
+  /* No panic colours can ever be generated. */
+  --color-red-*: initial;
+  --color-orange-*: initial;
+  --color-amber-*: initial;
+  --color-yellow-*: initial;
+  --color-rose-*: initial;
+  --color-pink-*: initial;
+
+  /* DM Sans / DM Mono, one family per weight (names registered by expo-font useFonts in App.tsx). */
+  --font-sans: 'DMSans_400Regular';
+  --font-sans-medium: 'DMSans_500Medium';
+  --font-sans-semibold: 'DMSans_600SemiBold';
+  --font-sans-bold: 'DMSans_700Bold';
+  --font-mono: 'DMMono_400Regular';
+  --font-mono-medium: 'DMMono_500Medium';
+
+  /* Type scale (px / line-height). Standard names so tailwind-merge keeps size and colour apart. */
+  --text-xs: 11px; /* eyebrow */
+  --text-xs--line-height: 16px;
+  --text-sm: 13px; /* small */
+  --text-sm--line-height: 20px;
+  --text-base: 15px; /* body, h3 */
+  --text-base--line-height: 24px;
+  --text-lg: 18px; /* h2 */
+  --text-lg--line-height: 28px;
+  --text-2xl: 24px; /* h1 */
+  --text-2xl--line-height: 32px;
+  --text-4xl: 32px; /* display */
+  --text-4xl--line-height: 40px;
+
+  /* HeroUI form fields: 1px strong hairline, radius 8 (they sit on an 8px card inset). */
+  --field-radius: 8px;
+  --field-border-width: 1px;
+}

@@ -58,23 +58,43 @@ Demo login (seeded): `demo@silentsignal.dev` / `demo-password-123`, or create an
 
 | Screen | Endpoints |
 |---|---|
+| Intro | none (branding, then create an account or log in) |
 | Log in / sign up | `POST /api/auth/login`, `POST /api/auth/signup` |
 | Onboarding chat (G.11) | `POST /agents/onboarding/chat`; the "saved so far" line reads `GET /api/config`, `GET /api/contacts` |
 | Setup form (G.11 fallback) | `GET/POST/DELETE /api/contacts`, `GET /api/config`, `PUT /api/config/codeword`, `/cancelword`, `/sensitivity` |
-| Protected session (G.12–G.14) | `POST /api/detection/session/start` / `stop`, `POST /api/detection/evaluate`, `GET /api/status` (polled every 3 s), `POST /api/alerts/{id}/resolve` |
+| Journey hub (G.12–G.14) | `POST /api/detection/session/start` / `stop` (Start walk / End walk), `POST /api/detection/evaluate`, `GET /api/status` (polled every 3 s), `POST /api/alerts/{id}/resolve`, `GET /api/contacts` (circle pills) |
 
 - **Onboarding fallback.** If the agents service can't be reached (network error, 502/503/504, e.g. no
   Gemini key), the app switches to the plain form. Errors from the backend, including the code/cancel word
   collision check, are shown **verbatim**. The app never runs its own collision check.
 - **Trigger / cancel / confirm.** When `evaluate` returns `trigger: true` (or `/api/status` shows
   `pending_alert`), a calm "Check-in" card counts down to `dispatch_at`:
-  - "I'm OK — cancel" sends `POST /api/alerts/{id}/resolve {"resolution":"cancelled","resolution_method":"app_cancel"}`.
-  - "Send help now" sends `{"resolution":"confirmed"}`.
+  - "I'm OK" sends `POST /api/alerts/{id}/resolve {"resolution":"cancelled","resolution_method":"app_cancel"}`.
+  - "Send now" sends `{"resolution":"confirmed"}`.
   - Saying the cancel word also cancels (the backend checks the transcript).
 
   The **backend** notifies your contacts when the countdown ends. The app never sends SMS itself.
+- **Press & hold to notify circle.** Holding the slate control for ~1.5 s is a real manual trigger
+  (`src/api/notifyCircle.ts`): start the session if it is off, `POST /api/detection/evaluate
+  {"manual_trigger": true, location?}`, then confirm the returned (or already pending) alert so the backend
+  dispatches now. A `409` on confirm means it was already sent. If confirm fails otherwise, the check-in
+  countdown is shown and the backend still sends at `dispatch_at`. Afterwards the hub shows a quiet
+  "Circle notified" card.
 - **Location.** Sent with each evaluate call if you allow it (`expo-location`). It's optional.
 - Your login token is kept in memory only, so you sign in again after restarting the app.
+
+## UI
+
+Styling is **Uniwind** (Tailwind v4 for React Native, the free JS engine) with **HeroUI Native** components.
+Design tokens (light + dark, shared with the web apps) live in `src/global.css`; the app follows the system
+colour scheme. `src/components/ui/` holds logic-free primitives, `src/components/domain/` the hub's
+app-state components. Fonts are DM Sans / DM Mono; the splash stays up until they load.
+
+**Safe Havens** (`src/plugins/safe_havens/`) is a self-contained, removable plugin: a Leaflet map
+(`react-native-webview`, an `<iframe>` on web) with OpenStreetMap tiles and a destination list from a
+zero-key sample provider (always labelled "Sample places"). See its `index.ts` for how to remove it.
+On web the destination list opens inline (`Select.web.tsx`) because HeroUI's popover can't position
+itself under react-native-web.
 
 ## Detection loop (G.13)
 
@@ -106,8 +126,8 @@ Browsers only allow the microphone on `https://` or `http://localhost`.
 
 ### Mock mode
 
-On the session screen, open **Audio source** and pick a mock fixture instead of **Microphone**, then press
-**Start protection**. The fixture replays in real time (one 2 s chunk per tick) against the real backend:
+On the hub, open **Developer** (near the bottom) and pick a mock fixture instead of **Microphone**, then press
+**Start walk**. The fixture replays in real time (one 2 s chunk per tick) against the real backend:
 
 | Fixture | What it contains | Expected |
 |---|---|---|
@@ -123,9 +143,11 @@ masked, so type the words you actually set into the two fields shown for mock mo
 ## Tests and checks
 
 ```bash
-npm test                 # node:test via tsx: detection loop vs. all fixtures (mocked API) + API client
+npm test                 # node:test via tsx: detection loop vs. all fixtures (mocked API), API client,
+                         # hold-to-notify flow, Safe Havens geometry
 npm run typecheck        # tsc --noEmit
 npx expo export --platform web
+npx expo export --platform android
 ```
 
 Live smoke test against a real backend (it creates throwaway users):

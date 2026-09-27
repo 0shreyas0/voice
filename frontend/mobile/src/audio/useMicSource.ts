@@ -18,6 +18,7 @@ export function useMicSource(): AudioSource {
   return useMemo<AudioSource>(() => {
     let frames: number[] = [];
     let heard: string[] = [];
+    let latest: number | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     let listening = false;
     let resultSub: { remove: () => void } | null = null;
@@ -69,6 +70,7 @@ export function useMicSource(): AudioSource {
             const level = recorder.getStatus().metering;
             if (typeof level === 'number' && Number.isFinite(level)) {
               frames.push(level);
+              latest = level;
             }
           }, FRAME_MS);
         } catch (e) {
@@ -124,8 +126,13 @@ export function useMicSource(): AudioSource {
           : { amplitudeDb, frameMs: FRAME_MS };
       },
 
+      level() {
+        return listening ? latest : null;
+      },
+
       async stop() {
         listening = false;
+        latest = null;
         if (timer) clearInterval(timer);
         timer = null;
 

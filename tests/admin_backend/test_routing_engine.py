@@ -45,6 +45,7 @@ def test_routing_fixture(case):
     (None, "low"),
     ({}, "low"),
     ({"score": 0.3, "codeword_used": True}, "high"),
+    ({"score": 0.0, "codeword_used": False, "manual_trigger": True}, "high"),
     ({"score": 0.8}, "high"),
     ({"score": 0.79}, "medium"),
     ({"score": 0.5}, "medium"),

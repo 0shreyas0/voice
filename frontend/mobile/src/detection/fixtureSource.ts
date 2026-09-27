@@ -26,6 +26,9 @@ export function createFixtureSource(
   const perChunk = Math.max(1, Math.round((opts.chunkMs ?? 2000) / frameMs));
   const phrases = opts.phrases ?? DEFAULT_MOCK_PHRASES;
   let pos = 0;
+  // For UI metering: the last chunk handed out, played back against the wall clock.
+  let lastChunk: number[] = [];
+  let lastReadAt = 0;
 
   const fill = (text: string) =>
     text.replace(/\{codeword\}/g, phrases.codeword).replace(/\{cancelword\}/g, phrases.cancelword);
@@ -33,12 +36,15 @@ export function createFixtureSource(
   return {
     async start() {
       pos = 0;
+      lastChunk = [];
     },
     async read(): Promise<AudioChunk | null> {
       if (pos >= fixture.amplitude_db.length) return null;
       const startMs = pos * frameMs;
       const amplitudeDb = fixture.amplitude_db.slice(pos, pos + perChunk);
       pos += perChunk;
+      lastChunk = amplitudeDb;
+      lastReadAt = Date.now();
       const endMs = pos * frameMs;
       const transcript = fixture.transcripts
         .filter((t) => t.at_ms >= startMs && t.at_ms < endMs)
@@ -46,6 +52,13 @@ export function createFixtureSource(
         .join(' ');
       return transcript ? { amplitudeDb, frameMs, transcript } : { amplitudeDb, frameMs };
     },
-    async stop() {},
+    level() {
+      if (!lastChunk.length) return null;
+      const i = Math.min(lastChunk.length - 1, Math.floor((Date.now() - lastReadAt) / frameMs));
+      return lastChunk[i];
+    },
+    async stop() {
+      lastChunk = [];
+    },
   };
 }

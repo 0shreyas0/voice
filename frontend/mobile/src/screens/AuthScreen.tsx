@@ -1,9 +1,23 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { ApiError, type ApiClient, type AuthResponse } from '../api/client';
-import { Button, Card, ErrorText, Field, Muted, Screen, Title } from '../ui';
+import { Button, Card, CardSection, Field, IconButton, Note, Row, Screen, Text } from '../components/ui';
+import { ArrowLeft } from '../components/ui/icons';
 
-export function AuthScreen({ api, onAuthed }: { api: ApiClient; onAuthed: (res: AuthResponse) => void }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+export type AuthMode = 'login' | 'signup';
+
+export function AuthScreen({
+  api,
+  initialMode = 'login',
+  onAuthed,
+  onBack,
+}: {
+  api: ApiClient;
+  initialMode?: AuthMode;
+  onAuthed: (res: AuthResponse) => void;
+  onBack?: () => void;
+}) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -23,31 +37,57 @@ export function AuthScreen({ api, onAuthed }: { api: ApiClient; onAuthed: (res: 
     }
   }
 
+  const signup = mode === 'signup';
+
   return (
     <Screen>
-      <Title>SilentSignal</Title>
-      <Muted>Quietly lets your trusted people know when something is wrong.</Muted>
+      <Row className="justify-between">
+        {onBack ? <IconButton icon={ArrowLeft} label="Back" onPress={onBack} /> : <View />}
+        <Text variant="eyebrow">SilentSignal</Text>
+      </Row>
+
+      <View className="gap-2 pt-2">
+        <Text variant="h1">{signup ? 'Create your account' : 'Welcome back'}</Text>
+        <Text variant="body">
+          {signup ? 'Your circle and walk settings stay with your account.' : 'Log in to start a walk.'}
+        </Text>
+      </View>
+
       <Card>
-        {mode === 'signup' && <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />}
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
-        <Field
-          label={mode === 'signup' ? 'Password (at least 8 characters)' : 'Password'}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          onSubmitEditing={submit}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button title={mode === 'login' ? 'Log in' : 'Create account'} onPress={submit} busy={busy} />
-        <Button
-          variant="link"
-          title={mode === 'login' ? 'New here? Create an account' : 'Have an account? Log in'}
-          onPress={() => {
-            setMode(mode === 'login' ? 'signup' : 'login');
-            setError('');
-          }}
-        />
+        <CardSection className="gap-4 pb-3">
+          {signup && (
+            <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
+          )}
+          <Field
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+          />
+          <Field
+            label="Password"
+            hint={signup ? 'At least 8 characters' : undefined}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete={signup ? 'new-password' : 'current-password'}
+            onSubmitEditing={submit}
+          />
+          <Note tone="invalid">{error}</Note>
+        </CardSection>
+        <Button nested title={signup ? 'Create account' : 'Log in'} onPress={submit} busy={busy} />
       </Card>
+
+      <Button
+        variant="link"
+        title={signup ? 'Have an account? Log in' : 'New here? Create an account'}
+        onPress={() => {
+          setMode(signup ? 'login' : 'signup');
+          setError('');
+        }}
+      />
     </Screen>
   );
 }

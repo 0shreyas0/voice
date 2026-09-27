@@ -1,30 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { api, errorMessage, type Alert } from '../../../api';
-import { ResolutionBadge, TestBadge } from '../../../components/Badges';
-import { formatDateTime, truncate } from '../../../format';
+import { api, errorMessage, type Alert } from '@/api';
+import AlertRow from '@/components/domain/AlertRow';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Loading } from '@/components/ui/loading';
+import { Notice } from '@/components/ui/notice';
+import { PageHeader } from '@/components/ui/page-header';
+import { Heading, Mono } from '@/components/ui/text';
 
 const PAGE_SIZE = 10;
-
-
-function AlertRow({ alert: a }: { alert: Alert }) {
-  return (
-    <li>
-      <Link href={`/alerts/${encodeURIComponent(a.id)}`} className="alert-item">
-        <div className="alert-meta">
-          <span className="alert-meta-date">{formatDateTime(a.triggered_at)}</span>
-          <ResolutionBadge resolution={a.resolution} />
-          {a.is_test && <TestBadge />}
-        </div>
-        <p className={`alert-summary${a.summary_text ? '' : ' empty'}`}>
-          {a.summary_text ? truncate(a.summary_text, 180) : 'No summary available — open to see the details.'}
-        </p>
-      </Link>
-    </li>
-  );
-}
 
 export default function AlertsPage() {
   const [items, setItems] = useState<Alert[] | null>(null);
@@ -63,33 +49,49 @@ export default function AlertsPage() {
   }
 
   return (
-    <>
-      <div className="page-header">
-        <h1>Alert history</h1>
-        <p>Every alert, newest first. Each entry includes a brief summary of what was detected.</p>
-      </div>
-      {error && <div className="notice notice-error" role="alert">{error}</div>}
-      {!items && !error && <div style={{ color: 'var(--text-3)', fontSize: '0.9rem' }}>Loading…</div>}
+    <div className="flex flex-col gap-6 lg:gap-8">
+      <PageHeader
+        eyebrow="History"
+        title="Alert history"
+        description="Every alert, newest first. Each entry includes a brief summary of what was detected."
+      />
+
+      {error && <Notice tone="sand" title="Couldn't load alerts">{error}</Notice>}
+      {!items && !error && <Loading label="Loading alerts" rows={4} />}
+
       {items && items.length === 0 && (
-        <div className="card empty-state">
-          <h2>No alerts yet</h2>
-          <p>If an alert is ever triggered, it will appear here with a summary of what was detected.</p>
-        </div>
+        <Card>
+          <div className="flex flex-col gap-2 p-6">
+            <Heading level="h2">No alerts yet</Heading>
+            <p className="text-medium text-ink-2">
+              If an alert is ever triggered, it will appear here with a summary of what was detected.
+            </p>
+          </div>
+        </Card>
       )}
+
       {items && items.length > 0 && (
         <>
-          <ul className="alert-list">{items.map((a) => <AlertRow key={a.id} alert={a} />)}</ul>
-          <div className="list-foot" style={{ marginTop: '1.25rem' }}>
+          <Card as="section" aria-label="Alerts">
+            <ul className="divide-y divide-hairline">
+              {items.map((a) => (
+                <AlertRow key={a.id} alert={a} />
+              ))}
+            </ul>
+          </Card>
+          <div className="flex items-center justify-center">
             {cursor ? (
-              <button type="button" className="secondary" onClick={loadOlder} disabled={loadingMore}>
+              <Button tone="secondary" onPress={loadOlder} isLoading={loadingMore}>
                 {loadingMore ? 'Loading…' : 'Load older alerts'}
-              </button>
+              </Button>
             ) : (
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-3)' }}>All alerts shown.</p>
+              <p className="text-small text-ink-2">
+                All <Mono>{items.length}</Mono> alerts shown.
+              </p>
             )}
           </div>
         </>
       )}
-    </>
+    </div>
   );
 }

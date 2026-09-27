@@ -21,6 +21,8 @@ export interface AudioSource {
   /** Returns what was captured since the last read, or null when the source is exhausted (fixtures). */
   read(): Promise<AudioChunk | null>;
   stop(): Promise<void>;
+  /** Latest level in dBFS for UI metering (not used by the loop). null when not capturing. */
+  level?(): number | null;
 }
 
 export interface LocationProvider {

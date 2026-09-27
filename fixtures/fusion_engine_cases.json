@@ -117,5 +117,19 @@
     "sensitivity_level": "high",
     "expected_trigger": false,
     "notes": "Clamped to stress 1.0, breathing 0, silence 0: one indicator, score 0.4."
+  },
+  {
+    "name": "manual_trigger_forces_trigger_zero_scores_low_sensitivity",
+    "signals": {"stress": 0, "breathing": 0, "silence_seconds": 0, "codeword_used": false, "manual_trigger": true},
+    "sensitivity_level": "low",
+    "expected_trigger": true,
+    "notes": "User held the app's notify control: triggers like a codeword, regardless of scores."
+  },
+  {
+    "name": "manual_trigger_false_changes_nothing",
+    "signals": {"stress": 0.9, "breathing": 0.1, "silence_seconds": 2, "codeword_used": false, "manual_trigger": false},
+    "sensitivity_level": "high",
+    "expected_trigger": false,
+    "notes": "manual_trigger=false: normal rule applies, one indicator only."
   }
 ]

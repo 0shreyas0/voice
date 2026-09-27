@@ -1,142 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { actionError, api, errorMessage, hasRole, type RoutingRule, type RoutingRuleInput, type RuleType } from '../../../api';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { actionError, api, errorMessage, hasRole, type RoutingRule, type RoutingRuleInput } from '../../../api';
 import { useAuth } from '../../../auth';
-import { RULE_TYPE_LABELS } from '../../../format';
+import { CONFIG_TEMPLATES, RuleEditor } from '../../../components/domain/RuleEditor';
+import { RulesTable } from '../../../components/domain/RulesTable';
+import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { Notice } from '../../../components/ui/Notice';
+import { Panel } from '../../../components/ui/Panel';
+import { Caption, PageHeader } from '../../../components/ui/Text';
 
-const RULE_TYPES = Object.keys(RULE_TYPE_LABELS) as RuleType[];
-
-// Starting configs matching the backend's per-type validation (placeholders must be replaced).
-const CONFIG_TEMPLATES: Record<RuleType, Record<string, unknown>> = {
-  assign_available_operator: {},
-  escalate_unacknowledged: { timeout_seconds: 120 },
-  route_by_location: {
-    regions: [{ name: 'Downtown', min_lat: 0, max_lat: 0, min_lng: 0, max_lng: 0, operator_id: '<operator uuid>' }],
-  },
-  route_by_severity: { min_severity: 'high', action: 'escalate' },
+const NEW_RULE: RoutingRuleInput = {
+  name: '',
+  rule_type: 'escalate_unacknowledged',
+  config: CONFIG_TEMPLATES.escalate_unacknowledged,
+  priority: 0,
+  active: true,
 };
-
-const pretty = (config: Record<string, unknown>) => JSON.stringify(config, null, 2);
-
-function RuleForm({
-  initial,
-  submitLabel,
-  onSubmit,
-  onCancel,
-}: {
-  initial: RoutingRuleInput;
-  submitLabel: string;
-  onSubmit: (rule: RoutingRuleInput) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const { session } = useAuth();
-  const [name, setName] = useState(initial.name);
-  const [ruleType, setRuleType] = useState<RuleType>(initial.rule_type);
-  const [priority, setPriority] = useState(String(initial.priority));
-  const [active, setActive] = useState(initial.active);
-  const [configText, setConfigText] = useState(pretty(initial.config));
-  const [configTouched, setConfigTouched] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  function changeType(next: RuleType) {
-    setRuleType(next);
-    if (!configTouched) setConfigText(pretty(CONFIG_TEMPLATES[next]));
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    let config: Record<string, unknown>;
-    try {
-      const parsed: unknown = JSON.parse(configText.trim() || '{}');
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
-      config = parsed as Record<string, unknown>;
-    } catch {
-      setError('Config must be a JSON object, for example {"timeout_seconds": 120}.');
-      return;
-    }
-    const pr = Number(priority);
-    if (!Number.isInteger(pr)) {
-      setError('Priority must be a whole number.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await onSubmit({ name: name.trim(), rule_type: ruleType, config, priority: pr, active });
-    } catch (err) {
-      setError(actionError(err, session?.admin.role));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="rule-form" onSubmit={submit}>
-      <div className="form-grid">
-        <div className="field">
-          <label htmlFor="rule-name">Name</label>
-          <input id="rule-name" value={name} onChange={(e) => setName(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="rule-type">Type</label>
-          <select id="rule-type" value={ruleType} onChange={(e) => changeType(e.target.value as RuleType)}>
-            {RULE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {RULE_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="rule-priority">Priority</label>
-          <input
-            id="rule-priority"
-            type="number"
-            step={1}
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-            aria-describedby="rule-priority-hint"
-          />
-          <span id="rule-priority-hint" className="hint">
-            Lower runs first.
-          </span>
-        </div>
-        <label className="checkbox field-inline">
-          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-          Active
-        </label>
-      </div>
-      <div className="field">
-        <label htmlFor="rule-config">Config (JSON)</label>
-        <textarea
-          id="rule-config"
-          rows={6}
-          className="mono"
-          value={configText}
-          onChange={(e) => {
-            setConfigText(e.target.value);
-            setConfigTouched(true);
-          }}
-          spellCheck={false}
-        />
-      </div>
-      {error && (
-        <div className="notice notice-error" role="alert">
-          {error}
-        </div>
-      )}
-      <div className="action-row">
-        <button type="submit" disabled={busy}>
-          {busy ? 'Saving…' : submitLabel}
-        </button>
-        <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
-}
 
 export default function RoutingRulesPage() {
   const { session } = useAuth();
@@ -145,8 +27,12 @@ export default function RoutingRulesPage() {
 
   const [rules, setRules] = useState<RoutingRule[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [editing, setEditing] = useState<RoutingRule | 'new' | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [deleting, setDeleting] = useState<RoutingRule | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api
@@ -160,127 +46,113 @@ export default function RoutingRulesPage() {
 
   useEffect(load, [load]);
 
-  async function create(rule: RoutingRuleInput) {
-    await api.createRule(rule);
+  async function save(rule: RoutingRuleInput) {
+    if (editing && editing !== 'new') {
+      await api.updateRule(editing.id, rule);
+      setMessage({ ok: true, text: `Rule “${rule.name}” updated.` });
+    } else {
+      await api.createRule(rule);
+      setMessage({ ok: true, text: `Rule “${rule.name}” created.` });
+    }
     setEditing(null);
-    setMessage({ ok: true, text: `Rule “${rule.name}” created.` });
     load();
   }
 
-  async function update(id: string, rule: RoutingRuleInput) {
-    await api.updateRule(id, rule);
-    setEditing(null);
-    setMessage({ ok: true, text: `Rule “${rule.name}” updated.` });
-    load();
-  }
-
-  async function remove(rule: RoutingRule) {
-    if (!window.confirm(`Delete the routing rule “${rule.name}”?`)) return;
-    setMessage(null);
+  async function confirmDelete() {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
-      await api.deleteRule(rule.id);
-      setMessage({ ok: true, text: `Rule “${rule.name}” deleted.` });
+      await api.deleteRule(deleting.id);
+      setMessage({ ok: true, text: `Rule “${deleting.name}” deleted.` });
+      if (editing !== 'new' && editing?.id === deleting.id) setEditing(null);
+      setDeleteOpen(false);
       load();
     } catch (err) {
-      setMessage({ ok: false, text: actionError(err, role) });
+      setDeleteError(actionError(err, role));
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
+  const startEdit = (target: RoutingRule | 'new') => {
+    setEditing(target);
+    setMessage(null);
+  };
+
   return (
     <>
-      <div className="page-title-row">
-        <div>
-          <h1>Routing rules</h1>
-          <p className="lede">
-            Active rules run in priority order when an alert arrives; the first match assigns or escalates it.
-            {!canEdit && ' Editing requires the Admin role.'}
-          </p>
-        </div>
-        {canEdit && editing !== 'new' && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing('new');
-              setMessage(null);
-            }}
-          >
-            New rule
-          </button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Configuration"
+        title="Routing rules"
+        description={
+          <>
+            Active rules run in priority order when an alert arrives (and on each escalation sweep); the first match
+            assigns or escalates it.{!canEdit && ' Editing requires the Admin role.'}
+          </>
+        }
+        aside={
+          canEdit &&
+          editing === null && (
+            <Button tone="primary" startContent={<Plus size={16} strokeWidth={2} aria-hidden />} onPress={() => startEdit('new')}>
+              New rule
+            </Button>
+          )
+        }
+      />
 
-      {message && (
-        <div className={`notice ${message.ok ? 'notice-success' : 'notice-error'}`} role={message.ok ? 'status' : 'alert'}>
-          {message.text}
-        </div>
-      )}
+      {message && <Notice tone={message.ok ? 'success' : 'caution'}>{message.text}</Notice>}
+      {loadError && <Notice tone="caution">{loadError}</Notice>}
 
-      {editing === 'new' && (
-        <section className="card" aria-labelledby="new-rule-title">
-          <h2 id="new-rule-title">New rule</h2>
-          <RuleForm
-            initial={{ name: '', rule_type: 'escalate_unacknowledged', config: CONFIG_TEMPLATES.escalate_unacknowledged, priority: 0, active: true }}
-            submitLabel="Create rule"
-            onSubmit={create}
+      {editing !== null && (
+        <Panel
+          title={editing === 'new' ? 'New rule' : `Edit “${editing.name}”`}
+          titleId="rule-editor-title"
+          eyebrow="Rule editor"
+        >
+          <RuleEditor
+            key={editing === 'new' ? 'new' : editing.id}
+            initial={editing === 'new' ? NEW_RULE : editing}
+            submitLabel={editing === 'new' ? 'Create rule' : 'Save changes'}
+            role={role}
+            onSubmit={save}
             onCancel={() => setEditing(null)}
           />
-        </section>
+        </Panel>
       )}
 
-      {loadError && (
-        <div className="notice notice-error" role="alert">
-          {loadError}
-        </div>
-      )}
-      {!rules && !loadError && <p className="muted">Loading…</p>}
-      {rules && rules.length === 0 && <p className="muted card">No routing rules yet. Alerts stay unassigned until an operator picks them up.</p>}
+      <Panel title="Rules" titleId="rules-title" actions={rules && <Caption>{rules.length} total</Caption>} flush>
+        {rules ? (
+          <RulesTable
+            rules={rules}
+            canEdit={canEdit}
+            emptyContent="No routing rules yet. Alerts stay unassigned until an operator picks them up."
+            onEdit={startEdit}
+            onDelete={(rule) => {
+              setDeleteError(null);
+              setDeleting(rule);
+              setDeleteOpen(true);
+            }}
+          />
+        ) : (
+          <Caption className="p-4">{loadError ? 'No rule data.' : 'Loading…'}</Caption>
+        )}
+      </Panel>
 
-      {rules?.map((rule) => (
-        <section key={rule.id} className="card rule-card" aria-labelledby={`rule-${rule.id}`}>
-          {editing === rule.id ? (
-            <>
-              <h2 id={`rule-${rule.id}`}>Edit “{rule.name}”</h2>
-              <RuleForm
-                initial={rule}
-                submitLabel="Save changes"
-                onSubmit={(r) => update(rule.id, r)}
-                onCancel={() => setEditing(null)}
-              />
-            </>
-          ) : (
-            <>
-              <div className="rule-head">
-                <h2 id={`rule-${rule.id}`}>{rule.name}</h2>
-                <span className="badge-row">
-                  <span className="badge">Priority {rule.priority}</span>
-                  <span className={`badge${rule.active ? '' : ' badge-muted'}`}>{rule.active ? 'Active' : 'Inactive'}</span>
-                </span>
-              </div>
-              <p className="muted">{RULE_TYPE_LABELS[rule.rule_type] ?? rule.rule_type}</p>
-              <pre className="config-block">
-                <code>{pretty(rule.config)}</code>
-              </pre>
-              {canEdit && (
-                <div className="action-row">
-                  <button
-                    type="button"
-                    className="secondary small"
-                    onClick={() => {
-                      setEditing(rule.id);
-                      setMessage(null);
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button type="button" className="link-button" onClick={() => remove(rule)}>
-                    Delete
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-      ))}
+      <ConfirmDialog
+        isOpen={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete this routing rule?"
+        confirmLabel="Delete rule"
+        onConfirm={confirmDelete}
+        isBusy={deleteBusy}
+        error={deleteError}
+      >
+        <p>
+          “{deleting?.name}” is removed permanently. Alerts that arrive afterwards are routed by the remaining rules. The
+          deletion is recorded in the audit log.
+        </p>
+      </ConfirmDialog>
     </>
   );
 }

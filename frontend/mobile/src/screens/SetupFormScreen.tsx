@@ -1,8 +1,10 @@
 // G.11 fallback — plain setup form against the user REST endpoints.
 // Collision checks are NOT done here: the backend decides and we show its `detail` verbatim.
 import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { ApiError, type ApiClient, type Config, type Contact, type ContactRole, type Sensitivity } from '../api/client';
-import { Body, Button, Card, ErrorText, Field, Heading, Muted, Row, Screen, Segmented, Title } from '../ui';
+import { Button, Card, CardSection, Chip, Field, Hairline, IconButton, Note, Row, Screen, Segmented, Text } from '../components/ui';
+import { X } from '../components/ui/icons';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
 
@@ -21,10 +23,12 @@ const LEVELS: { value: Sensitivity; label: string }[] = [
 
 function PhraseEditor({
   label,
+  hint,
   masked,
   save,
 }: {
   label: string;
+  hint: string;
   masked: string | null | undefined;
   save: (phrase: string) => Promise<void>;
 }) {
@@ -50,12 +54,22 @@ function PhraseEditor({
 
   return (
     <Card>
-      <Heading>{label}</Heading>
-      <Muted>{`Current: ${masked ?? 'not set'}`}</Muted>
-      <Field label={`New ${label.toLowerCase()}`} value={value} onChangeText={setValue} onSubmitEditing={submit} />
-      <ErrorText>{error}</ErrorText>
-      {saved && <Muted>Saved.</Muted>}
-      <Button title="Save" onPress={submit} busy={busy} disabled={!value.trim()} />
+      <CardSection className="gap-3">
+        <Row className="justify-between">
+          <Text variant="h3">{label}</Text>
+          <Text variant="mono">{masked ?? 'not set'}</Text>
+        </Row>
+        <Text variant="small">{hint}</Text>
+        <Field
+          label={`New ${label.toLowerCase()}`}
+          value={value}
+          onChangeText={setValue}
+          onSubmitEditing={submit}
+          error={error}
+        />
+        {saved ? <Note tone="accent">Saved.</Note> : null}
+      </CardSection>
+      <Button nested variant="secondary" title="Save" onPress={submit} busy={busy} disabled={!value.trim()} />
     </Card>
   );
 }
@@ -130,48 +144,75 @@ export function SetupFormScreen({
   }
 
   return (
-    <Screen>
-      <Title>Setup</Title>
-      {notice ? <Body>{notice}</Body> : null}
-      <ErrorText>{loadError}</ErrorText>
+    <Screen footer={<Button title="Done" size="lg" onPress={onDone} />}>
+      <View className="gap-1 pt-2">
+        <Text variant="eyebrow">Setup</Text>
+        <Text variant="h1">Your circle and words</Text>
+        {notice ? <Text variant="body">{notice}</Text> : null}
+        <Note tone="invalid">{loadError}</Note>
+      </View>
 
       <Card>
-        <Heading>Trusted contacts</Heading>
-        {contacts.length === 0 && <Muted>No contacts yet.</Muted>}
-        {contacts.map((c) => (
-          <Row key={c.id}>
-            <Body>{`${c.name} · ${c.phone} · ${c.role ?? 'other'}`}</Body>
-            <Button variant="link" title="Remove" onPress={() => removeContact(c.id)} />
+        <CardSection className="gap-3">
+          <Row className="justify-between">
+            <Text variant="h3">Circle</Text>
+            <Text variant="mono">{`${contacts.length} ${contacts.length === 1 ? 'person' : 'people'}`}</Text>
           </Row>
-        ))}
-        <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
-        <Field label="Phone (e.g. +15555550100)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Segmented options={ROLES} value={role} onChange={setRole} />
-        <ErrorText>{contactError}</ErrorText>
-        <Button title="Add contact" onPress={addContact} busy={contactBusy} disabled={!name.trim() || !phone.trim()} />
+          {contacts.length === 0 ? <Text variant="small">No one yet. Add someone you trust.</Text> : null}
+          {contacts.map((c) => (
+            <View key={c.id} className="gap-3">
+              <Row className="gap-3">
+                <View className="flex-1 gap-0.5">
+                  <Text variant="label">{c.name}</Text>
+                  <Text variant="mono">{c.phone}</Text>
+                </View>
+                <Chip label={ROLES.find((r) => r.value === c.role)?.label ?? 'Other'} />
+                <IconButton icon={X} label={`Remove ${c.name}`} onPress={() => removeContact(c.id)} tone="ink-3" />
+              </Row>
+              <Hairline />
+            </View>
+          ))}
+          <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
+          <Field
+            label="Phone"
+            hint="International format, e.g. +15555550100"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+          />
+          <Segmented options={ROLES} value={role} onChange={setRole} />
+          <Note tone="invalid">{contactError}</Note>
+        </CardSection>
+        <Button
+          nested
+          title="Add to circle"
+          onPress={addContact}
+          busy={contactBusy}
+          disabled={!name.trim() || !phone.trim()}
+        />
       </Card>
 
       <PhraseEditor
         label="Code word"
+        hint="Say it on a call and your circle is quietly told."
         masked={config?.codeword_masked}
         save={async (p) => setConfig(await api.setCodeword(p))}
       />
       <PhraseEditor
         label="Cancel word"
+        hint="Say it during a check-in to call it off."
         masked={config?.cancelword_masked}
         save={async (p) => setConfig(await api.setCancelword(p))}
       />
 
       <Card>
-        <Heading>Sensitivity</Heading>
-        <Muted>Higher sensitivity alerts sooner but may raise more false alarms.</Muted>
-        <Segmented options={LEVELS} value={config?.sensitivity_level ?? null} onChange={setSensitivity} />
-        <ErrorText>{sensitivityError}</ErrorText>
+        <CardSection className="gap-3">
+          <Text variant="h3">Sensitivity</Text>
+          <Text variant="small">Higher sensitivity checks in sooner but may raise more false alarms.</Text>
+          <Segmented options={LEVELS} value={config?.sensitivity_level ?? null} onChange={setSensitivity} />
+          <Note tone="invalid">{sensitivityError}</Note>
+        </CardSection>
       </Card>
-
-      <Row>
-        <Button title="Done" onPress={onDone} />
-      </Row>
     </Screen>
   );
 }

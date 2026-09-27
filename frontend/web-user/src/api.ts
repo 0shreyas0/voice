@@ -66,6 +66,8 @@ export interface ConfidenceBreakdown {
   breathing?: number;
   silence_seconds?: number;
   codeword_used?: boolean;
+  /** You held the phone app's "notify circle" control. */
+  manual_trigger?: boolean;
   score?: number;
   threshold?: number;
   sensitivity_level?: string;

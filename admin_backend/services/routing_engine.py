@@ -29,7 +29,7 @@ Rule config shapes (validated at write time by validate_rule_config)
       When severity(alert) >= min_severity: assign to operator_id, or escalate.
 
 Severity (severity(confidence_breakdown), also exposed on AdminAlert)
-  high    codeword_used is true, or score >= 0.8
+  high    codeword_used or manual_trigger is true, or score >= 0.8
   medium  score >= 0.5
   low     otherwise (including a missing breakdown)
 """
@@ -44,7 +44,7 @@ MEDIUM_SCORE = 0.5
 def severity(confidence_breakdown: dict | None) -> str:
     breakdown = confidence_breakdown or {}
     score = breakdown.get("score") or 0
-    if breakdown.get("codeword_used") or score >= HIGH_SCORE:
+    if breakdown.get("codeword_used") or breakdown.get("manual_trigger") or score >= HIGH_SCORE:
         return "high"
     if score >= MEDIUM_SCORE:
         return "medium"

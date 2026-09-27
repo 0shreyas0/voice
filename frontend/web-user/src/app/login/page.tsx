@@ -1,19 +1,64 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type ComponentType, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { api, errorMessage } from '../../api';
-import { useAuth } from '../../auth';
+import { Ear, MessageSquareText, ShieldCheck, Timer } from 'lucide-react';
+import { api, errorMessage } from '@/api';
+import { useAuth } from '@/auth';
+import BrandMark from '@/components/domain/BrandMark';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
+import { Tab, Tabs } from '@/components/ui/tabs';
+import { Eyebrow, Heading, Mono } from '@/components/ui/text';
 
 type Mode = 'login' | 'signup';
 
-function WaveIcon() {
+function HowTile({ icon: Icon, title, body }: { icon: ComponentType<{ className?: string; 'aria-hidden'?: 'true' }>; title: string; body: string }) {
   return (
-    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect width="32" height="32" rx="10" fill="#0D7377" />
-      <path d="M6 18 Q9 10 13 16 Q17 22 21 14 Q25 8 26 14" stroke="white" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-    </svg>
+    <div className="flex min-h-32 flex-col justify-between gap-4 rounded-medium border border-hairline bg-surface p-3 sm:aspect-square sm:p-4">
+      <Icon aria-hidden="true" className="size-5 text-accent" />
+      <span className="flex flex-col gap-1">
+        <span className="text-h3 text-ink">{title}</span>
+        <span className="text-small text-ink-2">{body}</span>
+      </span>
+    </div>
+  );
+}
+
+/** What a protected session is, in the layout of a commute companion: a lead card, three tiles, one row. */
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how-title" className="flex flex-col gap-3">
+      <Card>
+        <div className="flex flex-col gap-2 p-4 sm:p-6">
+          <Eyebrow>A protected session</Eyebrow>
+          <Heading level="h2" id="how-title">
+            Your phone keeps you company on the way
+          </Heading>
+          <p className="text-medium text-ink-2">
+            Start a session in the phone app before a walk, a ride or a call. If something sounds wrong, the people you
+            trust get a quiet text with your location.
+          </p>
+        </div>
+      </Card>
+      <div className="grid grid-cols-3 gap-3">
+        <HowTile icon={Ear} title="Listens" body="Stress, breathing, silence" />
+        <HowTile icon={ShieldCheck} title="Decides" body="Fixed rules, not an AI" />
+        <HowTile icon={MessageSquareText} title="Tells" body="A quiet text to your people" />
+      </div>
+      <div className="flex items-center gap-4 rounded-large border border-hairline bg-surface p-4">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-muted text-ink-2">
+          <Timer aria-hidden="true" className="size-5" />
+        </span>
+        <p className="min-w-0 flex-1 text-small text-ink-2">
+          <span className="font-medium text-ink">Changed your mind?</span> Say your cancel word during the countdown and
+          nobody is contacted.
+        </p>
+        <Mono className="text-h3 text-ink">30 s</Mono>
+      </div>
+    </section>
   );
 }
 
@@ -28,7 +73,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   if (session) {
-    router.replace(mode === 'signup' ? '/contacts' : '/alerts');
+    router.replace(mode === 'signup' ? '/contacts' : '/');
     return null;
   }
 
@@ -42,7 +87,7 @@ export default function LoginPage() {
           ? await api.login({ email: email.trim(), password })
           : await api.signup({ email: email.trim(), password, name: name.trim() });
       signIn(res);
-      router.replace(mode === 'signup' ? '/contacts' : '/alerts');
+      router.replace(mode === 'signup' ? '/contacts' : '/');
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -55,89 +100,77 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="auth-page" id="main">
-      <div className="auth-card card">
-        <div className="auth-header">
-          <WaveIcon />
-          <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
-          <p>
-            {mode === 'login'
-              ? 'Manage your trusted contacts, safety phrases, and alert history.'
-              : 'Set up the people and phrases SilentSignal uses to keep you safe.'}
-          </p>
+    <main id="main" className="min-h-dvh bg-canvas">
+      <div className="mx-auto grid min-h-dvh w-full max-w-6xl content-center items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
+        <div className="flex w-full max-w-md flex-col gap-8 justify-self-center lg:justify-self-start">
+          <BrandMark size="lg" />
+          <div className="flex flex-col gap-2">
+            <Heading level="display">{mode === 'login' ? 'Welcome back' : 'Create your account'}</Heading>
+            <p className="text-medium text-ink-2">
+              {mode === 'login'
+                ? 'Manage your trusted contacts, safety phrases, and alert history.'
+                : 'Set up the people and phrases SilentSignal uses to keep you safe.'}
+            </p>
+          </div>
+
+          <Card>
+            <div className="flex flex-col gap-6 p-4 sm:p-6">
+              <Tabs
+                aria-label="Sign in or create an account"
+                selectedKey={mode}
+                onSelectionChange={(key) => switchMode(key as Mode)}
+              >
+                <Tab key="login" title="Sign in" />
+                <Tab key="signup" title="Create account" />
+              </Tabs>
+
+              {notice && !error && <Notice tone="neutral">{notice}</Notice>}
+
+              <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+                {mode === 'signup' && (
+                  <Input
+                    label="Your name"
+                    value={name}
+                    onValueChange={setName}
+                    autoComplete="name"
+                    placeholder="Alex Johnson"
+                    description="Shown to your trusted contacts in alert messages."
+                    isRequired
+                  />
+                )}
+                <Input
+                  label="Email"
+                  type="email"
+                  value={email}
+                  onValueChange={setEmail}
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  isRequired
+                />
+                <Input
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onValueChange={setPassword}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  minLength={mode === 'signup' ? 8 : undefined}
+                  description={mode === 'signup' ? 'At least 8 characters.' : undefined}
+                  isRequired
+                />
+
+                {error && <Notice tone="sand" title={mode === 'login' ? "Couldn't sign you in" : "Couldn't create your account"}>{error}</Notice>}
+
+                <Button type="submit" tone="primary" size="lg" fullWidth isLoading={busy} className="mt-2">
+                  {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+                </Button>
+              </form>
+            </div>
+          </Card>
         </div>
 
-        {notice && !error && (
-          <div className="notice" role="status">{notice}</div>
-        )}
-
-        <form onSubmit={onSubmit} className="stack" noValidate>
-          {mode === 'signup' && (
-            <div className="field">
-              <label htmlFor="login-name">Your name</label>
-              <input
-                id="login-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                placeholder="Alex Johnson"
-                required
-              />
-              <span className="hint">Shown to your trusted contacts in alert messages.</span>
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="login-email">Email</label>
-            <input
-              id="login-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              minLength={mode === 'signup' ? 8 : undefined}
-              required
-            />
-            {mode === 'signup' && <span className="hint">At least 8 characters.</span>}
-          </div>
-
-          {error && (
-            <div className="notice notice-error" role="alert">{error}</div>
-          )}
-
-          <button type="submit" disabled={busy} style={{ marginTop: '0.25rem' }}>
-            {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="auth-footer">
-          {mode === 'login' ? (
-            <>
-              New to SilentSignal?{' '}
-              <button type="button" className="link-btn" onClick={() => switchMode('signup')}>
-                Create an account
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{' '}
-              <button type="button" className="link-btn" onClick={() => switchMode('login')}>
-                Sign in
-              </button>
-            </>
-          )}
-        </p>
+        <div className="w-full max-w-md justify-self-center lg:max-w-lg lg:justify-self-end">
+          <HowItWorks />
+        </div>
       </div>
     </main>
   );

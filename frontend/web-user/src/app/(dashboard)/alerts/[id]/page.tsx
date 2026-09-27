@@ -1,26 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
-import { api, ApiError, errorMessage, type AlertDetail } from '../../../../api';
-import { DeliveryBadge, ResolutionBadge, TestBadge } from '../../../../components/Badges';
-import ConfidenceChart from '../../../../components/ConfidenceChart';
-import {
-  CHANNEL_LABELS,
-  formatDateTime,
-  formatDuration,
-  mapsLink,
-  RESOLUTION_LABELS,
-  resolutionMethodLabel,
-} from '../../../../format';
+import { api, ApiError, errorMessage, type AlertDetail } from '@/api';
+import { ResolutionChip, TestChip } from '@/components/domain/AlertChips';
+import ConfidenceChart from '@/components/domain/ConfidenceChart';
+import DispatchLog from '@/components/domain/DispatchLog';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { BackLink, TextLink } from '@/components/ui/link';
+import { Loading } from '@/components/ui/loading';
+import { Notice } from '@/components/ui/notice';
+import { Eyebrow, Heading, Mono } from '@/components/ui/text';
+import { formatDateTime, formatDuration, mapsLink, RESOLUTION_LABELS, resolutionMethodLabel } from '@/format';
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 border-b border-hairline py-3 last:border-b-0 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-small text-ink-2">{label}</dt>
+      <dd className="text-medium text-ink">{children}</dd>
+    </div>
+  );
+}
 
 export default function AlertDetailPage() {
   const params = useParams();
   const id = typeof params?.id === 'string' ? params.id : Array.isArray(params?.id) ? params.id[0] : '';
   const [alert, setAlert] = useState<AlertDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!id) return;
@@ -37,35 +43,23 @@ export default function AlertDetailPage() {
     return () => { cancelled = true; };
   }, [id]);
 
-  function toggleMsg(dispatchId: string) {
-    setExpandedMsgs((prev) => {
-      const next = new Set(prev);
-      next.has(dispatchId) ? next.delete(dispatchId) : next.add(dispatchId);
-      return next;
-    });
-  }
-
-  const back = (
-    <Link href="/alerts" className="back-link">
-      ← All alerts
-    </Link>
-  );
+  const back = <BackLink href="/alerts">All alerts</BackLink>;
 
   if (error) {
     return (
-      <>
+      <div className="flex flex-col gap-4">
         {back}
-        <div className="notice notice-error" role="alert">{error}</div>
-      </>
+        <Notice tone="sand" title="Couldn't open this alert">{error}</Notice>
+      </div>
     );
   }
 
   if (!alert) {
     return (
-      <>
+      <div className="flex flex-col gap-4">
         {back}
-        <div style={{ color: 'var(--text-3)', fontSize: '0.9rem' }}>Loading…</div>
-      </>
+        <Loading label="Loading alert" rows={4} />
+      </div>
     );
   }
 
@@ -73,138 +67,77 @@ export default function AlertDetailPage() {
   const duration = alert.resolved_at ? formatDuration(alert.triggered_at, alert.resolved_at) : null;
 
   return (
-    <article>
-      {back}
-
-      <div className="alert-detail-header">
-        <h1>Alert — {formatDateTime(alert.triggered_at)}</h1>
-        <div className="row" style={{ gap: '0.4rem' }}>
-          <ResolutionBadge resolution={alert.resolution} />
-          {alert.is_test && <TestBadge />}
-        </div>
+    <article className="flex flex-col gap-6 lg:gap-8">
+      <div className="flex flex-col gap-4">
+        {back}
+        <header className="flex flex-col gap-2">
+          <Eyebrow>Alert</Eyebrow>
+          <Heading level="h1" className="sm:text-display">
+            <Mono>{formatDateTime(alert.triggered_at)}</Mono>
+          </Heading>
+          <div className="flex flex-wrap items-center gap-2">
+            <ResolutionChip resolution={alert.resolution} />
+            {alert.is_test && <TestChip />}
+          </div>
+        </header>
       </div>
 
-      <div className="detail-grid" style={{ marginBottom: '0.875rem' }}>
-        {/* Summary + facts */}
-        <section className="card" aria-labelledby="summary-title">
-          <span className="eyebrow" id="summary-title">What happened</span>
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <Card as="section" aria-labelledby="summary-title">
+          <CardHeader titleId="summary-title" eyebrow="Summary" title="What happened" />
+          <CardBody className="flex flex-col gap-4">
+            {alert.summary_text ? (
+              <p className="text-medium text-ink">{alert.summary_text}</p>
+            ) : (
+              <p className="text-medium text-ink-2">A written summary isn&apos;t available for this alert yet.</p>
+            )}
 
-          {alert.summary_text ? (
-            <p className="summary-text">{alert.summary_text}</p>
-          ) : (
-            <p style={{ color: 'var(--text-3)', fontSize: '0.9rem', margin: '0.375rem 0 0.875rem' }}>
-              A written summary isn't available for this alert yet.
-            </p>
-          )}
-
-          <dl className="facts">
-            <div className="fact">
-              <dt>Triggered</dt>
-              <dd>{formatDateTime(alert.triggered_at)}</dd>
-            </div>
-            <div className="fact">
-              <dt>Resolved</dt>
-              <dd>
+            <dl className="flex flex-col">
+              <Fact label="Triggered">
+                <Mono>{formatDateTime(alert.triggered_at)}</Mono>
+              </Fact>
+              <Fact label="Resolved">
                 {alert.resolved_at ? (
                   <>
-                    {formatDateTime(alert.resolved_at)}
-                    {duration && (
-                      <span style={{ color: 'var(--text-3)', marginLeft: '0.4rem', fontSize: '0.85em' }}>
-                        · {duration} later
-                      </span>
-                    )}
+                    <Mono>{formatDateTime(alert.resolved_at)}</Mono>
+                    {duration && <span className="text-small text-ink-2"> · {duration} later</span>}
                   </>
                 ) : (
-                  <span style={{ color: 'var(--text-3)' }}>Not resolved yet</span>
+                  <span className="text-ink-2">Not resolved yet</span>
                 )}
-              </dd>
-            </div>
-            <div className="fact">
-              <dt>Outcome</dt>
-              <dd>{alert.resolution ? (RESOLUTION_LABELS[alert.resolution] ?? alert.resolution) : 'Open'}</dd>
-            </div>
-            {alert.resolution_method && (
-              <div className="fact">
-                <dt>Resolved by</dt>
-                <dd>{resolutionMethodLabel(alert.resolution_method)}</dd>
-              </div>
-            )}
-            <div className="fact">
-              <dt>Location</dt>
-              <dd>
+              </Fact>
+              <Fact label="Outcome">{alert.resolution ? (RESOLUTION_LABELS[alert.resolution] ?? alert.resolution) : 'Open'}</Fact>
+              {alert.resolution_method && <Fact label="Resolved by">{resolutionMethodLabel(alert.resolution_method)}</Fact>}
+              <Fact label="Location">
                 {link ? (
-                  <a href={link} target="_blank" rel="noopener noreferrer">
-                    Open in Maps<span className="visually-hidden"> (opens in a new tab)</span>
-                  </a>
+                  <span className="flex flex-col items-start gap-1">
+                    <TextLink href={link} external>
+                      Open in Maps
+                    </TextLink>
+                    <Mono className="text-small text-ink-2">
+                      {alert.location_lat?.toFixed(5)}, {alert.location_lng?.toFixed(5)}
+                    </Mono>
+                  </span>
                 ) : (
-                  <span style={{ color: 'var(--text-3)' }}>Not available</span>
+                  <span className="text-ink-2">Not available</span>
                 )}
-              </dd>
-            </div>
-          </dl>
-        </section>
+              </Fact>
+              <Fact label="Reference">
+                <Mono className="text-small break-all text-ink-2">{alert.id}</Mono>
+              </Fact>
+            </dl>
+          </CardBody>
+        </Card>
 
-        {/* Signal confidence chart */}
         <ConfidenceChart breakdown={alert.confidence_breakdown} />
       </div>
 
-      {/* Who was notified */}
-      <section className="card" aria-labelledby="dispatch-title">
-        <h2 id="dispatch-title" style={{ marginBottom: '0.875rem' }}>Who was notified</h2>
-        {alert.dispatches.length === 0 ? (
-          <p style={{ color: 'var(--text-3)', fontSize: '0.9rem' }}>No one was contacted for this alert.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Contact</th>
-                  <th scope="col">Channel</th>
-                  <th scope="col">Message</th>
-                  <th scope="col">Delivery</th>
-                  <th scope="col">Sent</th>
-                </tr>
-              </thead>
-              <tbody>
-                {alert.dispatches.map((d) => (
-                  <tr key={d.id}>
-                    <td style={{ fontWeight: 500 }}>
-                      {d.contact_name ?? <span style={{ color: 'var(--text-3)' }}>Removed contact</span>}
-                    </td>
-                    <td>{d.sent_via ? (CHANNEL_LABELS[d.sent_via] ?? d.sent_via) : '—'}</td>
-                    <td>
-                      <span
-                        className={`badge ${d.used_fallback_template ? 'badge-neutral' : 'badge-ok'}`}
-                        title={d.used_fallback_template ? 'Standard pre-written message sent.' : 'Personalised message drafted by AI for this contact.'}
-                      >
-                        {d.used_fallback_template ? 'Template' : 'Personalised'}
-                      </span>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        style={{ display: 'block', fontSize: '0.78rem', marginTop: '0.25rem' }}
-                        onClick={() => toggleMsg(d.id)}
-                      >
-                        {expandedMsgs.has(d.id) ? 'Hide message' : 'Show message'}
-                      </button>
-                      {expandedMsgs.has(d.id) && (
-                        <pre className="message-body">{d.message_sent}</pre>
-                      )}
-                      {d.contact_reply && (
-                        <p style={{ fontSize: '0.82rem', marginTop: '0.4rem', color: 'var(--text-2)' }}>
-                          <span style={{ color: 'var(--text-3)' }}>Reply: </span>{d.contact_reply}
-                        </p>
-                      )}
-                    </td>
-                    <td><DeliveryBadge status={d.delivery_status} /></td>
-                    <td className="nowrap">{formatDateTime(d.sent_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <Card as="section" aria-labelledby="dispatch-title">
+        <CardHeader titleId="dispatch-title" eyebrow="Dispatch log" title="Who was notified" />
+        <CardBody>
+          <DispatchLog dispatches={alert.dispatches} />
+        </CardBody>
+      </Card>
     </article>
   );
 }

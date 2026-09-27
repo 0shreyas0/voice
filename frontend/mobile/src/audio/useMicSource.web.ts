@@ -28,6 +28,7 @@ export const micTranscriptSupported = speechRecognitionCtor() !== null;
 function createWebMicSource(): AudioSource {
   let frames: number[] = [];
   let heard: string[] = [];
+  let latest: number | null = null;
   let stream: MediaStream | null = null;
   let ctx: AudioContext | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -53,7 +54,8 @@ function createWebMicSource(): AudioSource {
         let sum = 0;
         for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
         const rms = Math.sqrt(sum / buf.length);
-        frames.push(rms > 0 ? Math.max(-160, 20 * Math.log10(rms)) : -160);
+        latest = rms > 0 ? Math.max(-160, 20 * Math.log10(rms)) : -160;
+        frames.push(latest);
       }, FRAME_MS);
 
       listening = true;
@@ -97,8 +99,12 @@ function createWebMicSource(): AudioSource {
       heard = [];
       return transcript ? { amplitudeDb, frameMs: FRAME_MS, transcript } : { amplitudeDb, frameMs: FRAME_MS };
     },
+    level() {
+      return timer ? latest : null;
+    },
     async stop() {
       listening = false;
+      latest = null;
       if (timer) clearInterval(timer);
       timer = null;
       recognition?.stop();

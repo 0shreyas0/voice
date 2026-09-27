@@ -55,6 +55,16 @@ def test_codeword_breakdown():
     assert b["score"] == 0.0
 
 
+def test_manual_trigger_breakdown():
+    result = fuse({"manual_trigger": True}, "low")
+    b = result["confidence_breakdown"]
+    assert result["trigger"] is True
+    assert b["reason"] == "manual" and b["manual_trigger"] is True
+    assert b["indicators"] == ["manual"]
+    assert b["score"] == 0.0
+    assert fuse({}, "low")["confidence_breakdown"]["manual_trigger"] is False
+
+
 def test_single_maxed_signal_never_triggers_at_any_level():
     for signals in ({"stress": 1.0}, {"breathing": 1.0}, {"silence_seconds": 10_000}):
         for level in ("low", "medium", "high"):
@@ -91,6 +101,8 @@ def test_unknown_sensitivity_raises(level):
     {"silence_seconds": True},
     {"codeword_used": "false"},  # a truthy string must not force a trigger
     {"codeword_used": 1},
+    {"manual_trigger": "true"},
+    {"manual_trigger": 1},
 ])
 def test_bad_signal_types_raise(signals):
     with pytest.raises(ValueError):
