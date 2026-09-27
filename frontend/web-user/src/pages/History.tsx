@@ -6,6 +6,23 @@ import { formatDateTime, truncate } from '../format';
 
 const PAGE_SIZE = 10;
 
+function AlertRow({ alert: a }: { alert: Alert }) {
+  return (
+    <li>
+      <Link to={`/alerts/${encodeURIComponent(a.id)}`} className="alert-item">
+        <div className="alert-meta">
+          <span className="alert-meta-date">{formatDateTime(a.triggered_at)}</span>
+          <ResolutionBadge resolution={a.resolution} />
+          {a.is_test && <TestBadge />}
+        </div>
+        <p className={`alert-summary${a.summary_text ? '' : ' empty'}`}>
+          {a.summary_text ? truncate(a.summary_text, 180) : 'No summary available — open to see the details.'}
+        </p>
+      </Link>
+    </li>
+  );
+}
+
 export default function HistoryPage() {
   const [items, setItems] = useState<Alert[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -24,9 +41,7 @@ export default function HistoryPage() {
       .catch((err) => {
         if (!cancelled) setError(errorMessage(err));
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   async function loadOlder() {
@@ -49,54 +64,45 @@ export default function HistoryPage() {
 
   return (
     <>
-      <h1>Alert history</h1>
-      <p className="lede">Every alert, newest first, with a short factual summary of what happened.</p>
+      <div className="page-header">
+        <h1>Alert history</h1>
+        <p>Every alert, newest first. Each entry includes a brief summary of what was detected.</p>
+      </div>
 
       {error && (
-        <div className="notice notice-error" role="alert">
-          {error}
-        </div>
+        <div className="notice notice-error" role="alert">{error}</div>
       )}
-      {!items && !error && <p className="muted">Loading…</p>}
+
+      {!items && !error && (
+        <div style={{ color: 'var(--text-3)', fontSize: '0.9rem' }}>Loading…</div>
+      )}
 
       {items && items.length === 0 && (
-        <div className="card empty">
+        <div className="card empty-state">
           <h2>No alerts yet</h2>
-          <p className="muted">
-            If an alert is ever triggered, it will appear here with a summary, who was notified, and what was detected.
+          <p>
+            If an alert is ever triggered, it will appear here with a summary, who was notified,
+            and what was detected.
           </p>
         </div>
       )}
 
       {items && items.length > 0 && (
-        <ul className="alert-list">
-          {items.map((a) => (
-            <li key={a.id}>
-              <Link to={`/alerts/${encodeURIComponent(a.id)}`} className="alert-item card">
-                <span className="alert-item-head">
-                  <span className="alert-item-date">{formatDateTime(a.triggered_at)}</span>
-                  <ResolutionBadge resolution={a.resolution} />
-                  {a.is_test && <TestBadge />}
-                </span>
-                <span className={`alert-item-summary${a.summary_text ? '' : ' muted'}`}>
-                  {a.summary_text ? truncate(a.summary_text, 200) : 'No summary yet. Open to see the details.'}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        <>
+          <ul className="alert-list">
+            {items.map((a) => <AlertRow key={a.id} alert={a} />)}
+          </ul>
 
-      {items && items.length > 0 && (
-        <div className="list-foot">
-          {cursor ? (
-            <button type="button" className="secondary" onClick={loadOlder} disabled={loadingMore}>
-              {loadingMore ? 'Loading…' : 'Load older alerts'}
-            </button>
-          ) : (
-            <p className="muted">That’s everything.</p>
-          )}
-        </div>
+          <div className="list-foot" style={{ marginTop: '1.25rem' }}>
+            {cursor ? (
+              <button type="button" className="secondary" onClick={loadOlder} disabled={loadingMore}>
+                {loadingMore ? 'Loading…' : 'Load older alerts'}
+              </button>
+            ) : (
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-3)' }}>All alerts shown.</p>
+            )}
+          </div>
+        </>
       )}
     </>
   );

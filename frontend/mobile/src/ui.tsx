@@ -22,24 +22,28 @@ export function Screen({ children }: { children: ReactNode }) {
 }
 
 export function Title({ children }: { children: ReactNode }) {
+  if (children == null || children === '') return null;
   return <Text style={styles.title}>{children}</Text>;
 }
 
 export function Heading({ children }: { children: ReactNode }) {
+  if (children == null || children === '') return null;
   return <Text style={styles.heading}>{children}</Text>;
 }
 
 export function Body({ children }: { children: ReactNode }) {
+  if (children == null || children === '') return null;
   return <Text style={styles.body}>{children}</Text>;
 }
 
 export function Muted({ children }: { children: ReactNode }) {
+  if (children == null || children === '') return null;
   return <Text style={styles.muted}>{children}</Text>;
 }
 
 /** Shows an API `detail` string verbatim. */
 export function ErrorText({ children }: { children: ReactNode }) {
-  if (!children) return null;
+  if (children == null || children === '' || (typeof children === 'string' && children.trim() === '')) return null;
   return <Text style={styles.error}>{children}</Text>;
 }
 
@@ -76,7 +80,17 @@ export function Button({ title, onPress, variant = 'primary', disabled, busy }: 
       {busy ? (
         <ActivityIndicator color={variant === 'primary' ? '#fff' : colors.accent} />
       ) : (
-        <Text style={variant === 'primary' ? styles.btnPrimaryText : styles.btnSecondaryText}>{title}</Text>
+        <Text
+          style={
+            variant === 'primary'
+              ? styles.btnPrimaryText
+              : variant === 'link'
+                ? styles.btnLinkText
+                : styles.btnSecondaryText
+          }
+        >
+          {title}
+        </Text>
       )}
     </Pressable>
   );
@@ -86,7 +100,12 @@ export function Field({ label, ...props }: { label: string } & TextInputProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="none" {...props} />
+      <TextInput
+        placeholderTextColor={colors.muted}
+        style={styles.input}
+        autoCapitalize="none"
+        {...props}
+      />
     </View>
   );
 }
@@ -143,6 +162,7 @@ export const styles = StyleSheet.create({
   btnLink: { paddingVertical: 6 },
   btnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   btnSecondaryText: { color: colors.accent, fontSize: 15, fontWeight: '500' },
+  btnLinkText: { color: colors.accent, fontSize: 14, fontWeight: '500' },
   field: { gap: 4 },
   label: { fontSize: 13, color: colors.muted },
   input: {

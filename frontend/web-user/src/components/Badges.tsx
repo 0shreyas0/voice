@@ -1,35 +1,44 @@
 import type { DeliveryStatus, Resolution } from '../api';
 import { DELIVERY_LABELS, RESOLUTION_LABELS } from '../format';
 
+const RESOLUTION_VARIANT: Record<string, string> = {
+  cancelled: 'badge-neutral',
+  confirmed: 'badge-ok',
+  auto_expired: 'badge-neutral',
+  test: 'badge-neutral',
+};
+
+const DELIVERY_VARIANT: Record<DeliveryStatus, string> = {
+  sent:      'badge-ok',
+  delivered: 'badge-ok',
+  failed:    'badge-danger',
+  unknown:   'badge-neutral',
+};
+
 export function ResolutionBadge({ resolution }: { resolution: Resolution | null }) {
   if (!resolution) {
     return (
-      <span className="badge">
-        <span className="dot dot-warning" aria-hidden="true" />
+      <span className="badge badge-warn">
+        <span
+          style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor', display: 'inline-block', flexShrink: 0 }}
+          aria-hidden="true"
+        />
         Open
       </span>
     );
   }
-  return <span className="badge">{RESOLUTION_LABELS[resolution] ?? resolution}</span>;
+  const variant = RESOLUTION_VARIANT[resolution] ?? 'badge-neutral';
+  return <span className={`badge ${variant}`}>{RESOLUTION_LABELS[resolution] ?? resolution}</span>;
 }
 
-const DELIVERY_DOT: Record<DeliveryStatus, string> = {
-  sent: 'dot-good',
-  delivered: 'dot-good',
-  failed: 'dot-critical',
-  unknown: 'dot-idle',
-};
-
-const DELIVERY_ICON: Record<DeliveryStatus, string> = { sent: '✓', delivered: '✓', failed: '✕', unknown: '?' };
-
 export function DeliveryBadge({ status }: { status: DeliveryStatus }) {
+  const variant = DELIVERY_VARIANT[status] ?? 'badge-neutral';
+  const title =
+    status === 'unknown'
+      ? 'The SMS provider did not confirm delivery (e.g. test / dry-run mode).'
+      : undefined;
   return (
-    <span
-      className="badge"
-      title={status === 'unknown' ? 'The SMS provider did not confirm delivery (for example in test/dry-run mode).' : undefined}
-    >
-      <span className={`dot ${DELIVERY_DOT[status] ?? 'dot-idle'}`} aria-hidden="true" />
-      <span aria-hidden="true">{DELIVERY_ICON[status] ?? '?'}</span>
+    <span className={`badge ${variant}`} title={title}>
       {DELIVERY_LABELS[status] ?? status}
     </span>
   );

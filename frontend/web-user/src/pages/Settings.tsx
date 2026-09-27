@@ -5,18 +5,27 @@ type PhraseKind = 'codeword' | 'cancelword';
 
 const PHRASES: Record<
   PhraseKind,
-  { title: string; help: string; save: (phrase: string) => Promise<SafetyConfig>; isSet: (c: SafetyConfig) => boolean; masked: (c: SafetyConfig) => string | null }
+  {
+    title: string;
+    subtitle: string;
+    help: string;
+    save: (phrase: string) => Promise<SafetyConfig>;
+    isSet: (c: SafetyConfig) => boolean;
+    masked: (c: SafetyConfig) => string | null;
+  }
 > = {
   codeword: {
     title: 'Code word',
-    help: 'A phrase you can say naturally during a call to silently alert your trusted contacts. Saying it always triggers an alert, whatever your sensitivity setting.',
+    subtitle: 'Trigger phrase',
+    help: 'Say this naturally during a call to silently alert your trusted contacts. It always triggers an alert — whatever your sensitivity setting.',
     save: api.setCodeword,
     isSet: (c) => c.codeword_set,
     masked: (c) => c.codeword_masked,
   },
   cancelword: {
     title: 'Cancel word',
-    help: 'A phrase that stops a pending alert during the countdown, before anyone is contacted.',
+    subtitle: 'Stop phrase',
+    help: 'Stops a pending alert during the 30-second countdown, before anyone is contacted.',
     save: api.setCancelword,
     isSet: (c) => c.cancelword_set,
     masked: (c) => c.cancelword_masked,
@@ -24,16 +33,20 @@ const PHRASES: Record<
 };
 
 const LEVELS: { value: SensitivityLevel; label: string; description: string }[] = [
-  { value: 'low', label: 'Low', description: 'Alerts only when several strong signals appear together. Fewest false alarms.' },
+  {
+    value: 'low',
+    label: 'Low',
+    description: 'Alerts only when several strong signals appear together. Fewest false alarms.',
+  },
   {
     value: 'medium',
     label: 'Medium',
-    description: 'A balance between noticing distress and avoiding false alarms. Recommended for most people.',
+    description: 'Balanced between catching distress and avoiding false alarms. Recommended for most people.',
   },
   {
     value: 'high',
     label: 'High',
-    description: 'Alerts on weaker combinations of signals. Notices more, but you may need to cancel more false alarms.',
+    description: 'Alerts on weaker signal combinations. More sensitive, but you may need to cancel more false alarms.',
   },
 ];
 
@@ -55,8 +68,10 @@ function PhraseForm({ kind, config, onSaved }: { kind: PhraseKind; config: Safet
       setPhrase('');
       setSaved(true);
     } catch (err) {
-      // 400 = the server's collision / generic-word check rejected it; show its reason verbatim.
-      setError({ rejected: err instanceof ApiError && err.status === 400, message: errorMessage(err) });
+      setError({
+        rejected: err instanceof ApiError && err.status === 400,
+        message: errorMessage(err),
+      });
     } finally {
       setSaving(false);
     }
@@ -64,43 +79,63 @@ function PhraseForm({ kind, config, onSaved }: { kind: PhraseKind; config: Safet
 
   return (
     <section className="card" aria-labelledby={`${kind}-title`}>
-      <h2 id={`${kind}-title`}>{copy.title}</h2>
-      <p className="muted">{copy.help}</p>
-      <p>
-        Current {copy.title.toLowerCase()}:{' '}
-        {copy.isSet(config) && masked ? (
-          <code className="masked">{masked}</code>
-        ) : (
-          <span className="muted">not set yet</span>
-        )}
-      </p>
-      <form onSubmit={onSubmit} className="inline-form">
-        <div className="field grow">
-          <label htmlFor={`${kind}-input`}>{copy.isSet(config) ? `New ${copy.title.toLowerCase()}` : copy.title}</label>
-          <input
-            id={`${kind}-input`}
-            value={phrase}
-            onChange={(e) => setPhrase(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${kind}-error` : undefined}
-            required
-          />
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.25rem', marginBottom: '0.125rem' }}>
+        <h2 id={`${kind}-title`}>{copy.title}</h2>
+        <span className="eyebrow">{copy.subtitle}</span>
+      </div>
+      <p className="card-body" style={{ marginBottom: '0.875rem' }}>{copy.help}</p>
+
+      {copy.isSet(config) && masked && (
+        <div style={{ marginBottom: '0.875rem', fontSize: '0.85rem', color: 'var(--text-2)' }}>
+          Current: <code className="masked">{masked}</code>
         </div>
-        <button type="submit" disabled={saving || !phrase.trim()}>
-          {saving ? 'Saving…' : 'Save'}
-        </button>
+      )}
+      {copy.isSet(config) && !masked && (
+        <div style={{ marginBottom: '0.875rem', fontSize: '0.85rem', color: 'var(--text-3)' }}>
+          Currently set · phrase hidden for privacy
+        </div>
+      )}
+      {!copy.isSet(config) && (
+        <div style={{ marginBottom: '0.875rem', fontSize: '0.85rem', color: 'var(--text-3)' }}>
+          Not configured yet
+        </div>
+      )}
+
+      <form onSubmit={onSubmit}>
+        <div className="form-row" style={{ alignItems: 'flex-end' }}>
+          <div className="field" style={{ flex: '1 1 200px' }}>
+            <label htmlFor={`${kind}-input`}>
+              {copy.isSet(config) ? `New ${copy.title.toLowerCase()}` : copy.title}
+            </label>
+            <input
+              id={`${kind}-input`}
+              value={phrase}
+              onChange={(e) => setPhrase(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={kind === 'codeword' ? 'e.g. blue pineapple' : 'e.g. all clear'}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${kind}-error` : undefined}
+              required
+            />
+          </div>
+          <button type="submit" disabled={saving || !phrase.trim()} style={{ flexShrink: 0 }}>
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </div>
       </form>
+
       {error && (
-        <div id={`${kind}-error`} className="notice notice-error" role="alert">
-          <strong>{error.rejected ? 'This phrase can’t be used' : 'Couldn’t save'}</strong>
-          <p>{error.message}</p>
+        <div id={`${kind}-error`} className="notice notice-error" role="alert" style={{ marginTop: '0.75rem' }}>
+          <div>
+            <strong>{error.rejected ? "This phrase can't be used" : "Couldn't save"}</strong>
+            {error.message}
+          </div>
         </div>
       )}
       {saved && (
-        <div className="notice notice-success" role="status">
-          Saved. Your {copy.title.toLowerCase()} is now <code className="masked">{masked}</code>.
+        <div className="notice notice-ok" role="status" style={{ marginTop: '0.75rem' }}>
+          Saved. {masked && <>Your {copy.title.toLowerCase()} is now <code className="masked">{masked}</code>.</>}
         </div>
       )}
     </section>
@@ -132,46 +167,57 @@ function SensitivityForm({ config, onSaved }: { config: SafetyConfig; onSaved: (
 
   return (
     <section className="card" aria-labelledby="sensitivity-title">
+      <h2 id="sensitivity-title" style={{ marginBottom: '0.3rem' }}>Detection sensitivity</h2>
+      <p className="card-body" style={{ marginBottom: '1rem' }}>
+        How readily SilentSignal treats vocal stress, irregular breathing, and silence as distress signals.
+      </p>
+
       <form onSubmit={onSubmit}>
-        <fieldset className="radio-group">
-          <legend>
-            <h2 id="sensitivity-title">Sensitivity</h2>
-          </legend>
-          <p className="muted">How readily SilentSignal treats stress, irregular breathing and silence as distress.</p>
-          {LEVELS.map((l) => (
-            <label key={l.value} className={`radio-option${level === l.value ? ' is-selected' : ''}`}>
-              <input
-                type="radio"
-                name="sensitivity"
-                value={l.value}
-                checked={level === l.value}
-                onChange={() => {
-                  setLevel(l.value);
-                  setSaved(false);
-                }}
-              />
-              <span>
-                <strong>{l.label}</strong>
-                {config.sensitivity_level === l.value && <span className="muted"> (current)</span>}
-                <span className="radio-description">{l.description}</span>
-              </span>
-            </label>
-          ))}
+        <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+          <legend className="visually-hidden">Detection sensitivity level</legend>
+          <div className="stack" style={{ gap: '0.5rem', marginBottom: '1rem' }}>
+            {LEVELS.map((l) => (
+              <label
+                key={l.value}
+                className={`radio-card${level === l.value ? ' selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="sensitivity"
+                  value={l.value}
+                  checked={level === l.value}
+                  onChange={() => {
+                    setLevel(l.value);
+                    setSaved(false);
+                  }}
+                />
+                <div className="radio-card-body">
+                  <span className="radio-card-label">
+                    {l.label}
+                    {config.sensitivity_level === l.value && (
+                      <span style={{ color: 'var(--text-3)', fontWeight: 400, marginLeft: '0.4rem', fontSize: '0.78rem' }}>current</span>
+                    )}
+                  </span>
+                  <span className="radio-card-desc">{l.description}</span>
+                </div>
+              </label>
+            ))}
+          </div>
         </fieldset>
+
         <button type="submit" disabled={saving || level === config.sensitivity_level}>
           {saving ? 'Saving…' : 'Save sensitivity'}
         </button>
+
+        {error && (
+          <div className="notice notice-error" role="alert" style={{ marginTop: '0.75rem' }}>{error}</div>
+        )}
+        {saved && (
+          <div className="notice notice-ok" role="status" style={{ marginTop: '0.75rem' }}>
+            Sensitivity updated to <strong>{level}</strong>.
+          </div>
+        )}
       </form>
-      {error && (
-        <div className="notice notice-error" role="alert">
-          {error}
-        </div>
-      )}
-      {saved && (
-        <div className="notice notice-success" role="status">
-          Sensitivity saved.
-        </div>
-      )}
     </section>
   );
 }
@@ -181,31 +227,31 @@ export default function SettingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    api
-      .getConfig()
-      .then(setConfig)
-      .catch((err) => setLoadError(errorMessage(err)));
+    api.getConfig().then(setConfig).catch((err) => setLoadError(errorMessage(err)));
   }, []);
 
   return (
     <>
-      <h1>Safety settings</h1>
-      <p className="lede">
-        SilentSignal checks that your code word and cancel word can’t be mistaken for each other or for everyday words.
-        If a phrase is rejected, the reason is shown so you can choose another.
-      </p>
+      <div className="page-header">
+        <h1>Safety settings</h1>
+        <p>
+          Configure the phrases and detection sensitivity SilentSignal uses to keep you safe.
+          Phrases are validated to avoid collisions with each other and with common words.
+        </p>
+      </div>
+
       {loadError && (
-        <div className="notice notice-error" role="alert">
-          {loadError}
-        </div>
+        <div className="notice notice-error" role="alert">{loadError}</div>
       )}
-      {!config && !loadError && <p className="muted">Loading…</p>}
+      {!config && !loadError && (
+        <div style={{ color: 'var(--text-3)', fontSize: '0.9rem' }}>Loading…</div>
+      )}
       {config && (
-        <>
+        <div className="stack">
           <PhraseForm kind="codeword" config={config} onSaved={setConfig} />
           <PhraseForm kind="cancelword" config={config} onSaved={setConfig} />
           <SensitivityForm config={config} onSaved={setConfig} />
-        </>
+        </div>
       )}
     </>
   );

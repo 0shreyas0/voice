@@ -51,7 +51,7 @@ function PhraseEditor({
   return (
     <Card>
       <Heading>{label}</Heading>
-      <Muted>Current: {masked ?? 'not set'}</Muted>
+      <Muted>{`Current: ${masked ?? 'not set'}`}</Muted>
       <Field label={`New ${label.toLowerCase()}`} value={value} onChangeText={setValue} onSubmitEditing={submit} />
       <ErrorText>{error}</ErrorText>
       {saved && <Muted>Saved.</Muted>}
@@ -64,12 +64,10 @@ export function SetupFormScreen({
   api,
   notice,
   onDone,
-  onOpenChat,
 }: {
   api: ApiClient;
   notice?: string;
   onDone: () => void;
-  onOpenChat: () => void;
 }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -142,9 +140,7 @@ export function SetupFormScreen({
         {contacts.length === 0 && <Muted>No contacts yet.</Muted>}
         {contacts.map((c) => (
           <Row key={c.id}>
-            <Body>
-              {c.name} · {c.phone} · {c.role ?? 'other'}
-            </Body>
+            <Body>{`${c.name} · ${c.phone} · ${c.role ?? 'other'}`}</Body>
             <Button variant="link" title="Remove" onPress={() => removeContact(c.id)} />
           </Row>
         ))}
@@ -175,7 +171,6 @@ export function SetupFormScreen({
 
       <Row>
         <Button title="Done" onPress={onDone} />
-        <Button variant="secondary" title="Chat with the setup assistant" onPress={onOpenChat} />
       </Row>
     </Screen>
   );

@@ -21,6 +21,15 @@ from user_backend.services.audio_features import extract_features
 from user_backend.services.fusion_engine import fuse
 from user_backend.services.phrase_match import phrase_in_transcript
 
+import base64
+import logging
+from google import genai
+from google.genai import types
+
+from user_backend.config import get_settings
+
+log = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/detection", tags=["detection"])
 
 
@@ -31,8 +40,30 @@ class EvaluateIn(BaseModel):
     amplitude_db: list[float] | None = Field(default=None, max_length=20_000)
     frame_ms: int | None = Field(default=None, gt=0)
     transcript: str | None = Field(default=None, max_length=10_000)
+    audio_base64: str | None = Field(default=None)
     location_lat: float | None = Field(default=None, ge=-90, le=90)
     location_lng: float | None = Field(default=None, ge=-180, le=180)
+
+
+def _transcribe_audio(audio_b64: str) -> str:
+    settings = get_settings()
+    if not settings.gemini_api_key:
+        return ""
+    try:
+        client = genai.Client(api_key=settings.gemini_api_key)
+        audio_bytes = base64.b64decode(audio_b64)
+        model_name = settings.gemini_liaison_model or "gemini-3.5-flash-lite"
+        resp = client.models.generate_content(
+            model=model_name,
+            contents=[
+                types.Part.from_bytes(data=audio_bytes, mime_type="audio/m4a"),
+                "Transcribe any spoken words in plain text. Return only the transcript, or an empty string if no speech is detected."
+            ]
+        )
+        return (resp.text or "").strip()
+    except Exception as e:
+        log.warning("Server-side audio transcription failed: %s", e)
+        return ""
 
 
 def _response(**fields) -> dict:
@@ -67,6 +98,12 @@ def evaluate(body: EvaluateIn, user: CurrentUser = Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="frame_ms is required with amplitude_db")
     config = repo.get_safety_config(user.id) or {}
     transcript = body.transcript or ""
+    if not transcript and body.audio_base64:
+        transcript = _transcribe_audio(body.audio_base64)
+    elif body.audio_base64:
+        audio_transcript = _transcribe_audio(body.audio_base64)
+        if audio_transcript:
+            transcript = f"{transcript} {audio_transcript}".strip()
 
     # 1. cancel word during the countdown
     pending_id = alert_trigger.pending_alert_id(user.id)

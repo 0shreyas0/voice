@@ -1,0 +1,121 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "SilentSignal: Start All Servers",
+      "dependsOn": [
+        "User Backend (:8000)",
+        "Admin Backend (:8001)",
+        "Agents Service (:8002)",
+        "User Web App (:5173)",
+        "Admin Web App (:5174)",
+        "Mobile App (:8081)"
+      ],
+      "dependsOrder": "parallel",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "User Backend (:8000)",
+      "type": "shell",
+      "command": "if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi; python3 -m uvicorn user_backend.main:app --host 0.0.0.0 --port 8000 --reload",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": false
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Admin Backend (:8001)",
+      "type": "shell",
+      "command": "if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi; python3 -m uvicorn admin_backend.main:app --host 0.0.0.0 --port 8001 --reload",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": false
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Agents Service (:8002)",
+      "type": "shell",
+      "command": "if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi; python3 -m uvicorn agents.server:app --host 0.0.0.0 --port 8002 --reload",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": false
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "User Web App (:5173)",
+      "type": "shell",
+      "command": "if [ ! -d node_modules ]; then npm install; fi; npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend/web-user"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": false
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Admin Web App (:5174)",
+      "type": "shell",
+      "command": "if [ ! -d node_modules ]; then npm install; fi; npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend/web-admin"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": false
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Mobile App (:8081)",
+      "type": "shell",
+      "command": "if [ ! -d node_modules ]; then npm install; fi; npx expo start --web",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend/mobile"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": false
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

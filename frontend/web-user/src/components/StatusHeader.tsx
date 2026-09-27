@@ -5,7 +5,6 @@ import { formatTime, humanize } from '../format';
 
 const POLL_MS = 15000;
 
-/** Small protection-status strip driven by GET /api/status. */
 export default function StatusHeader() {
   const [status, setStatus] = useState<ProtectionStatus | null>(null);
   const [failed, setFailed] = useState(false);
@@ -31,44 +30,75 @@ export default function StatusHeader() {
     };
   }, []);
 
+  const isActive = status?.protection_active;
+  const hasPending = !!status?.pending_alert;
+  const hasActive = !!status?.active_alert_id;
+
+  // Pick dot state: alert > pending > active protection > off
+  const dotClass = hasActive || hasPending ? 'alert' : isActive ? 'ok' : '';
+
   return (
-    <div className="status-bar" role="status">
-      <div className="status-bar-inner">
-        {!status ? (
-          <span className="muted">
-            {failed ? 'Protection status is unavailable right now.' : 'Checking protection status…'}
-          </span>
-        ) : (
-          <>
-            <span className="status-item">
-              <span className={`dot ${status.protection_active ? 'dot-good' : 'dot-idle'}`} aria-hidden="true" />
-              <strong>{status.protection_active ? 'Protection is on' : 'Protection is off'}</strong>
-              <span className="muted">
-                {status.protection_active
-                  ? status.protection_started_at
-                    ? `since ${formatTime(status.protection_started_at)}`
-                    : ''
-                  : 'Start a protected session from the mobile app.'}
-              </span>
+    <div
+      className="status-strip"
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      style={{ marginBottom: '1.5rem' }}
+    >
+      {!status ? (
+        <span style={{ color: 'var(--text-3)', fontSize: '0.8rem' }}>
+          {failed ? 'Protection status unavailable.' : 'Checking status…'}
+        </span>
+      ) : (
+        <>
+          <span className="status-chip">
+            <span className={`status-dot ${dotClass}`} aria-hidden="true" />
+            <span style={{ color: 'var(--text-1)', fontWeight: 600 }}>
+              {isActive ? 'Protection on' : 'Protection off'}
             </span>
-            <span className="status-item muted">Sensitivity: {humanize(status.sensitivity_level)}</span>
-            {status.pending_alert && (
-              <span className="status-item status-attention">
-                <span className="dot dot-warning" aria-hidden="true" />
-                An alert is counting down and will be sent at {formatTime(status.pending_alert.dispatch_at, true)}{' '}
-                unless it is cancelled from your phone.
+            {isActive && status.protection_started_at && (
+              <span style={{ color: 'var(--text-3)' }}>
+                since {formatTime(status.protection_started_at)}
               </span>
             )}
-            {status.active_alert_id && (
-              <span className="status-item status-attention">
-                <span className="dot dot-warning" aria-hidden="true" />
-                An alert is active.{' '}
-                <Link to={`/alerts/${encodeURIComponent(status.active_alert_id)}`}>View details</Link>
-              </span>
+            {!isActive && (
+              <span style={{ color: 'var(--text-3)' }}>Start a session from the app</span>
             )}
-          </>
-        )}
-      </div>
+          </span>
+
+          <span style={{ color: 'var(--border-2)', userSelect: 'none' }} aria-hidden="true">·</span>
+
+          <span className="status-chip" style={{ color: 'var(--text-3)' }}>
+            Sensitivity: {humanize(status.sensitivity_level)}
+          </span>
+
+          {hasPending && (
+            <>
+              <span style={{ color: 'var(--border-2)', userSelect: 'none' }} aria-hidden="true">·</span>
+              <span className="status-chip" style={{ color: 'var(--warn)', fontWeight: 600 }}>
+                <span className="status-dot warn" aria-hidden="true" />
+                Alert countdown — sends at {formatTime(status.pending_alert!.dispatch_at, true)}
+              </span>
+            </>
+          )}
+
+          {hasActive && (
+            <>
+              <span style={{ color: 'var(--border-2)', userSelect: 'none' }} aria-hidden="true">·</span>
+              <span className="status-chip" style={{ color: 'var(--danger)', fontWeight: 600 }}>
+                <span className="status-dot alert" aria-hidden="true" />
+                Alert active —{' '}
+                <Link
+                  to={`/alerts/${encodeURIComponent(status.active_alert_id!)}`}
+                  style={{ color: 'var(--danger)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+                >
+                  View
+                </Link>
+              </span>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

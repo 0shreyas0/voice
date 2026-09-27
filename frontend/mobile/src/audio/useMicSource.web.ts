@@ -61,11 +61,12 @@ function createWebMicSource(): AudioSource {
       if (Ctor) {
         const rec = new Ctor();
         rec.continuous = true;
-        rec.interimResults = false;
+        rec.interimResults = true;
         rec.lang = navigator.language || 'en-US';
         rec.onresult = (e) => {
           for (let i = e.resultIndex; i < e.results.length; i++) {
-            if (e.results[i].isFinal) heard.push(e.results[i][0].transcript);
+            const text = e.results[i][0]?.transcript;
+            if (text) heard.push(text);
           }
         };
         rec.onerror = (e) => {

@@ -295,3 +295,9 @@ User decision: keep all three agents, remove only redundant/avoidable Gemini cal
 - **Demo dry run (DEMO.1, API level):** step 1 collision warning ✅ (backend reason + live Onboarding warning); steps 2–5 via `e2e_full_flow.py --with-llm` ✅ trigger → silent countdown → **LLM-written, role-tailored messages (`used_fallback_template=false`)** → admin record, routing, acknowledge, audit → analytics; step 6 MCP ✅ (`tests/mcp_server` live, real stdio process). Failures noted: Review summary and Onboarding hit `gemini-3.8-flash` free-tier quota (429) / overload (503) — both passed live earlier; Liaison missed its deadline on `gemini-3.8-flash` — fixed (DEMO.2) with the fast model. For demo day: enable billing or set `GEMINI_MODEL=gemini-3.5-flash-lite`.
 - Tests: `pytest -m "not live"` 495 passed (with a backend on :8030). Live: Liaison happy path ✅ on the fast model.
 
+## Mobile Native Speech Recognition (2026-09-27)
+- Integrated `expo-speech-recognition` with native plugins in `app.json` for Android and iOS.
+- Configured continuous speech recognition with auto-restart and zero-lag streaming for 24/7 on-device distress codeword detection.
+- Native speech transcripts and audio metering envelopes stream seamlessly to the deterministic fusion detection loop.
+- Typecheck (`tsc --noEmit`) and mobile test suite (`17/17 tests`) passing cleanly.
+

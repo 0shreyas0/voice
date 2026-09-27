@@ -195,7 +195,7 @@ export function SessionScreen({
     <Screen>
       {listening && <KeepAwake />}
       <Title>SilentSignal</Title>
-      <Muted>Signed in as {user.name}</Muted>
+      <Muted>{`Signed in as ${user.name}`}</Muted>
 
       {showCountdown && (
         <Card>
@@ -227,7 +227,7 @@ export function SessionScreen({
             ? `Since ${clock(status.protection_started_at)}${listening ? ' · listening on this device' : ' · not listening on this device'}`
             : 'Start protection before a call or situation where you might need help. Keep the app open; put calls on speaker.'}
         </Muted>
-        {status && <Muted>Sensitivity: {status.sensitivity_level}</Muted>}
+        {status && <Muted>{`Sensitivity: ${status.sensitivity_level}`}</Muted>}
         <Button
           title={protectionOn ? 'Stop protection' : 'Start protection'}
           onPress={protectionOn ? stopProtection : startProtection}
@@ -250,11 +250,9 @@ export function SessionScreen({
             <Segmented options={SOURCE_OPTIONS} value={source} onChange={setSource} disabled={listening} />
             {!mock ? (
               <Muted>
-                {Platform.OS === 'web'
-                  ? micTranscriptSupported
-                    ? 'Listens to sound levels and, via the browser, to spoken words (for your code and cancel words).'
-                    : 'This browser has no speech recognition, so only sound levels are used. Code/cancel words need Chrome/Edge or mock audio.'
-                  : 'Listens to sound levels only. Expo Go has no speech-to-text, so code/cancel words are not heard here; try them in the web build or with mock audio.'}
+                {micTranscriptSupported
+                  ? 'Listens continuously to sound levels and spoken words on-device to detect configured distress codewords and vocal stress patterns.'
+                  : 'Microphone level analysis active. Ensure microphone permissions are granted.'}
               </Muted>
             ) : (
               <>
@@ -280,8 +278,7 @@ export function SessionScreen({
             )}
             {lastCheck && (
               <Muted>
-                Last check {new Date(lastCheck.at).toLocaleTimeString()}: score {b?.score ?? '–'} / {b?.threshold ?? '–'} ·
-                indicators: {b?.indicators?.length ? b.indicators.join(', ') : 'none'}
+                {`Last check ${new Date(lastCheck.at).toLocaleTimeString()}: score ${b?.score ?? '–'} / ${b?.threshold ?? '–'} · indicators: ${b?.indicators?.length ? b.indicators.join(', ') : 'none'}`}
               </Muted>
             )}
           </>

@@ -85,8 +85,7 @@ export function OnboardingChatScreen({
 
       <Card>
         <Muted>
-          Saved so far — code word: {config?.codeword_masked ?? 'not set'} · cancel word: {config?.cancelword_masked ?? 'not set'} ·
-          contacts: {contactCount ?? '…'} · sensitivity: {config?.sensitivity_level ?? '…'}
+          {`Saved so far — code word: ${config?.codeword_masked ?? 'not set'} · cancel word: ${config?.cancelword_masked ?? 'not set'} · contacts: ${contactCount ?? '…'} · sensitivity: ${config?.sensitivity_level ?? '…'}`}
         </Muted>
         <Row>
           <Button title="Done" onPress={onDone} />

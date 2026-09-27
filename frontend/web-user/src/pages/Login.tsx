@@ -5,9 +5,17 @@ import { useAuth } from '../auth';
 
 type Mode = 'login' | 'signup';
 
+function WaveIcon() {
+  return (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="10" fill="#0D7377" />
+      <path d="M6 18 Q9 10 13 16 Q17 22 21 14 Q25 8 26 14" stroke="white" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const { session, notice, signIn } = useAuth();
-
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -15,8 +23,6 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Signing in sets the session, which re-renders this redirect: new accounts start with
-  // contacts, returning users land on their history.
   if (session) return <Navigate to={mode === 'signup' ? '/contacts' : '/alerts'} replace />;
 
   async function onSubmit(e: FormEvent) {
@@ -43,46 +49,53 @@ export default function LoginPage() {
   return (
     <main className="auth-page" id="main">
       <div className="auth-card card">
-        <div className="brand auth-brand">
-          <span className="brand-mark" aria-hidden="true" />
-          SilentSignal
+        <div className="auth-header">
+          <WaveIcon />
+          <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+          <p>
+            {mode === 'login'
+              ? 'Manage your trusted contacts, safety phrases, and alert history.'
+              : 'Set up the people and phrases SilentSignal uses to keep you safe.'}
+          </p>
         </div>
-        <h1>{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
-        <p className="muted">
-          {mode === 'login'
-            ? 'Manage your trusted contacts, safety phrases and alert history.'
-            : 'Set up the people and phrases SilentSignal uses to keep you safe.'}
-        </p>
 
         {notice && !error && (
-          <div className="notice" role="status">
-            {notice}
-          </div>
+          <div className="notice" role="status">{notice}</div>
         )}
 
-        <form onSubmit={onSubmit} className="stack">
+        <form onSubmit={onSubmit} className="stack" noValidate>
           {mode === 'signup' && (
             <div className="field">
-              <label htmlFor="name">Your name</label>
-              <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+              <label htmlFor="login-name">Your name</label>
+              <input
+                id="login-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                placeholder="Alex Johnson"
+                required
+              />
               <span className="hint">Shown to your trusted contacts in alert messages.</span>
             </div>
           )}
+
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="login-email">Email</label>
             <input
-              id="email"
+              id="login-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
+              placeholder="you@example.com"
               required
             />
           </div>
+
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="login-password">Password</label>
             <input
-              id="password"
+              id="login-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -99,23 +112,23 @@ export default function LoginPage() {
             </div>
           )}
 
-          <button type="submit" disabled={busy}>
+          <button type="submit" disabled={busy} style={{ marginTop: '0.25rem' }}>
             {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 
-        <p className="auth-switch">
+        <p className="auth-footer">
           {mode === 'login' ? (
             <>
               New to SilentSignal?{' '}
-              <button type="button" className="link-button" onClick={() => switchMode('signup')}>
+              <button type="button" className="link-btn" onClick={() => switchMode('signup')}>
                 Create an account
               </button>
             </>
           ) : (
             <>
               Already have an account?{' '}
-              <button type="button" className="link-button" onClick={() => switchMode('login')}>
+              <button type="button" className="link-btn" onClick={() => switchMode('login')}>
                 Sign in
               </button>
             </>
