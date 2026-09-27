@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { api, errorMessage, type HealthReport } from '../api';
 import { formatDateTime, humanize } from '../format';
 import { HealthBadge } from './Badges';
@@ -59,7 +59,7 @@ export default function HealthPanel({ compact = false }: { compact?: boolean }) 
             <span className="muted">{componentLabel(name)}</span> <HealthBadge status={c.status} />
           </span>
         ))}
-        <Link to="/health" className="health-strip-link">
+        <Link href="/health" className="health-strip-link">
           Details
         </Link>
       </section>
