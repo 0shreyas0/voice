@@ -21,8 +21,16 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(loadSession);
+  // Read after mount: the server has no localStorage, so reading it in the first render would make the
+  // server HTML and the client's first render disagree (hydration error).
+  const [session, setSession] = useState<Session | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSession(loadSession());
+    setLoaded(true);
+  }, []);
 
   // Clearing the session is enough: <RequireAuth> redirects to /login.
   const signOut = useCallback((message?: string) => {
@@ -56,7 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({ session, notice, signIn, signOut, updateUser }),
     [session, notice, signIn, signOut, updateUser],
   );
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  // Render nothing until the stored session is known, so no page redirects on a session that isn't loaded yet.
+  return <AuthContext.Provider value={value}>{loaded ? children : null}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

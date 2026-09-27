@@ -58,8 +58,8 @@ DB style: psycopg 3, sync, dict rows, `%s` params. FastAPI routes are sync `def`
 | User backend (`uvicorn user_backend.main:app`) | 8000 |
 | Admin backend (`uvicorn admin_backend.main:app`) | 8001 |
 | Agents service (`uvicorn agents.server:app`) | 8002 |
-| web-user (Vite) | 5173 |
-| web-admin (Vite) | 5174 |
+| web-user (Next.js) | 5173 |
+| web-admin (Next.js) | 5174 |
 | mobile (Expo web) | 8081 |
 
 Agents that need a *temporary* live server for their own tests use a private port and kill it afterwards:
@@ -238,8 +238,8 @@ The mobile app needs HTTP access to the Onboarding Agent. `agents/server.py` (Fa
 
 | App | Path | Stack | Talks to |
 |---|---|---|---|
-| User web | `frontend/web-user` | Vite + React + TypeScript, port 5173, `VITE_API_URL` (default `http://localhost:8000`) | §2.1 auth, contacts, config, alerts, status only (M5/M6/M8) |
-| Admin web | `frontend/web-admin` | Vite + React + TypeScript, port 5174, `VITE_ADMIN_API_URL` (default `http://localhost:8001`) | §6 |
+| User web | `frontend/web-user` | Next.js + React + TypeScript, port 5173, `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) | §2.1 auth, contacts, config, alerts, status only (M5/M6/M8) |
+| Admin web | `frontend/web-admin` | Next.js + React + TypeScript, port 5174, `NEXT_PUBLIC_ADMIN_API_URL` (default `http://localhost:8001`) | §6 |
 | Mobile | `frontend/mobile` | Expo (TypeScript), runs in Expo Go and in the browser (`npx expo start --web`, 8081), `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_AGENTS_URL` | §2.1 auth/config/status, §2.2 detection + resolve, §7 agents |
 
 Collision checks are **never** re-implemented client-side — show the API's `detail` string.

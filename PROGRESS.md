@@ -301,3 +301,9 @@ User decision: keep all three agents, remove only redundant/avoidable Gemini cal
 - Native speech transcripts and audio metering envelopes stream seamlessly to the deterministic fusion detection loop.
 - Typecheck (`tsc --noEmit`) and mobile test suite (`17/17 tests`) passing cleanly.
 
+## Web Apps: Vite → Next.js (2026-09-27)
+- `frontend/web-user` and `frontend/web-admin` are now Next.js 16 (App Router); the Vite apps are removed. Same folders and ports (5173 / 5174), so `CORS_ORIGINS`, start scripts and VS Code tasks are unchanged.
+- Env vars renamed: `VITE_API_URL` → `NEXT_PUBLIC_API_URL`, `VITE_ADMIN_API_URL` → `NEXT_PUBLIC_ADMIN_API_URL`.
+- Admin pages ported (dashboard, alert detail, routing rules, analytics, audit, health). Both apps read the `localStorage` session after mount to avoid hydration errors.
+- Verified: both `next build` clean; headless-Chrome checks against mocked backends — web-admin 18/18, web-user 10/10. Not yet re-run against live backends.
+

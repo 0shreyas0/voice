@@ -3,7 +3,7 @@
  * Used endpoints: auth (M17), alerts (M19), routing rules (M20), analytics (M21), audit (M22), health (M23).
  */
 
-export const ADMIN_API_URL = (import.meta.env.VITE_ADMIN_API_URL || 'http://localhost:8001').replace(/\/+$/, '');
+export const ADMIN_API_URL = (process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://localhost:8001').replace(/\/+$/, '');
 
 // ---------- Types (CONTRACTS.md §6) ----------
 

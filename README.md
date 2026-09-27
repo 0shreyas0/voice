@@ -15,8 +15,8 @@ No LLM can fire an alert; LLMs only word messages (with a template fallback), su
 | Admin backend (FastAPI, separate DB/Redis): RBAC, queue consumer, routing, analytics, audit, health | `admin_backend/` | 8001 |
 | Agents service: Onboarding chat over HTTP | `agents/server.py` | 8002 |
 | MCP server (stdio) for Claude Desktop | `mcp_server/` | — |
-| User web app (Vite + React) | `frontend/web-user/` | 5173 |
-| Admin web app (Vite + React) | `frontend/web-admin/` | 5174 |
+| User web app (Next.js + React) | `frontend/web-user/` | 5173 |
+| Admin web app (Next.js + React) | `frontend/web-admin/` | 5174 |
 | Mobile app (Expo; also runs in the browser) | `frontend/mobile/` | 8081 |
 | Postgres ×2, Redis ×2 (user Redis also hosts the alert queue stream) | `docker-compose.yml` | 5442, 5443, 6389, 6390 |
 

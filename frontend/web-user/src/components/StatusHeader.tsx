@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { api, type ProtectionStatus } from '../api';
 import { formatTime, humanize } from '../format';
 
@@ -89,7 +89,7 @@ export default function StatusHeader() {
                 <span className="status-dot alert" aria-hidden="true" />
                 Alert active —{' '}
                 <Link
-                  to={`/alerts/${encodeURIComponent(status.active_alert_id!)}`}
+                  href={`/alerts/${encodeURIComponent(status.active_alert_id!)}`}
                   style={{ color: 'var(--danger)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
                 >
                   View

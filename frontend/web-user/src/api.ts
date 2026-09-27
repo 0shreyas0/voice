@@ -3,7 +3,7 @@
  * Every request/response shape mirrors CONTRACTS.md §2 / §2.1 (auth, contacts, config, alerts, status).
  */
 
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 
 // ---------- Types (CONTRACTS.md §2) ----------
 
