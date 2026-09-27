@@ -1,139 +1,102 @@
-// Browser microphone source: Web Audio AnalyserNode for real-time levels and acoustic features (pitch,
-// vocal stress, and prolonged silence) + MediaRecorder for server-side audio transcription & keyword spotting.
-// Works seamlessly in all browsers (Brave, Chrome, Safari, Firefox).
-import { useMemo } from 'react';
-import type { AudioChunk, AudioSource } from '../detection/loop';
+// Browser microphone source, entirely on-device: raw audio never leaves the browser. A Web Audio
+// AnalyserNode gives the level (RMS -> dBFS) and YIN pitch every 100 ms, and the same PCM is fed through an
+// AudioWorklet to Vosk (voskRecognizer.ts, WebAssembly) for the transcript, so code words are recognised
+// offline. Only the text and the dB / pitch envelopes go on to the backend (via the detection loop). If the
+// speech model can't load, levels and pitch keep running without a transcript.
+// getUserMedia needs a secure context (https or http://localhost).
+import { useEffect, useMemo } from 'react';
+import type { AudioSource } from '../detection/loop';
+import { createVoskRecognizer, prewarmVosk, type VoskRecognizer } from './voskRecognizer';
+import { yinPitch } from './yinPitch';
 
 const FRAME_MS = 100;
-const VOICED_DB = -35;
-const BREATH_DB = -50;
+/** Frames quieter than this get no pitch estimate (0 = unvoiced). */
+const PITCH_MIN_DB = -60;
 
-type Recognition = {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((e: any) => void) | null;
-  onerror: ((e: any) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-};
-
-function speechRecognitionCtor(): (new () => Recognition) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as any;
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
-}
-
-export const micTranscriptSupported = true;
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const dataUrl = (reader.result as string) || '';
-      const base64 = dataUrl.split(',')[1] || '';
-      resolve(base64);
-    };
-    reader.onerror = () => resolve('');
-    reader.readAsDataURL(blob);
-  });
-}
-
-function detectPitch(buffer: Float32Array, sampleRate: number): number | null {
-  let sum = 0;
-  for (let i = 0; i < buffer.length; i++) sum += buffer[i] * buffer[i];
-  const rms = Math.sqrt(sum / buffer.length);
-  if (rms < 0.015) return null; // unvoiced / silence
-
-  const minPeriod = Math.floor(sampleRate / 450); // ~450 Hz max human voice
-  const maxPeriod = Math.floor(sampleRate / 80); // ~80 Hz min human voice
-  let bestR = 0;
-  let bestPeriod = -1;
-
-  for (let period = minPeriod; period <= maxPeriod; period++) {
-    let r = 0;
-    for (let i = 0; i < buffer.length - period; i++) {
-      r += buffer[i] * buffer[i + period];
+// Runs on the audio thread: batches the first input channel into 4096-sample blocks for the recognizer.
+const PCM_TAP_WORKLET = `
+class PcmTap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(4096); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) for (let i = 0; i < ch.length; i++) {
+      this.buf[this.n++] = ch[i];
+      if (this.n === this.buf.length) {
+        this.port.postMessage(this.buf, [this.buf.buffer]);
+        this.buf = new Float32Array(4096);
+        this.n = 0;
+      }
     }
-    r = r / (buffer.length - period);
-    if (r > bestR) {
-      bestR = r;
-      bestPeriod = period;
+    return true;
+  }
+}
+registerProcessor('pcm-tap', PcmTap);
+`;
+
+export const micTranscriptSupported = typeof WebAssembly === 'object' && typeof AudioContext === 'function';
+
+/** Streams the input's PCM to onSamples: AudioWorklet (module from an in-memory Blob URL), else ScriptProcessor. */
+async function tapPcm(ctx: AudioContext, input: AudioNode, onSamples: (samples: Float32Array) => void) {
+  // Processing nodes only run when they lead to the destination; a muted gain keeps them silent.
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
+  mute.connect(ctx.destination);
+  try {
+    const url = URL.createObjectURL(new Blob([PCM_TAP_WORKLET], { type: 'text/javascript' }));
+    try {
+      await ctx.audioWorklet.addModule(url);
+    } finally {
+      URL.revokeObjectURL(url);
     }
+    const node = new AudioWorkletNode(ctx, 'pcm-tap');
+    node.port.onmessage = (e: MessageEvent<Float32Array>) => onSamples(e.data);
+    input.connect(node).connect(mute);
+  } catch {
+    const node = ctx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = (e) => onSamples(e.inputBuffer.getChannelData(0));
+    input.connect(node).connect(mute);
   }
-  if (bestPeriod > 0 && bestR > 0.35 * (sum / buffer.length)) {
-    return Math.round(sampleRate / bestPeriod);
-  }
-  return null;
 }
 
 function createWebMicSource(): AudioSource {
   let frames: number[] = [];
+  let pitches: number[] = [];
   let heard: string[] = [];
   let latest: number | null = null;
-  let latestPitch: number | null = null;
   let stream: MediaStream | null = null;
   let ctx: AudioContext | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
-  let recognition: Recognition | null = null;
-  let mediaRecorder: MediaRecorder | null = null;
-  let audioChunks: Blob[] = [];
-  let recordingMimeType = 'audio/webm';
-  let listening = false;
+  let recognizer: VoskRecognizer | null = null;
 
-  let silentFrames = 0;
-  let recentPitches: number[] = [];
-  let recentVoicedDb: number[] = [];
-  let breathCount = 0;
-  let liveStress = 0;
+  // Runs in the background so metering starts at once; the first model load can take a while.
+  async function startTranscription(audio: AudioContext, input: AudioNode) {
+    try {
+      const rec = await createVoskRecognizer(audio.sampleRate, (text) => heard.push(text));
+      if (ctx !== audio) return rec.close(); // stopped while the model was loading
+      recognizer = rec;
+      await tapPcm(audio, input, (samples) => rec.accept(samples));
+    } catch (err) {
+      if (ctx === audio) console.warn('[Vosk] On-device transcription unavailable; levels and pitch only:', err);
+    }
+  }
 
   return {
     async start() {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Microphone access needs https or http://localhost in this browser.');
       }
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: false, // keep natural vocal nuances for stress detection
-          autoGainControl: true,
-        },
-      });
-
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       ctx = new AudioContext();
       await ctx.resume();
+      const input = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
-      ctx.createMediaStreamSource(stream).connect(analyser);
+      input.connect(analyser);
       const buf = new Float32Array(analyser.fftSize);
-
+      const sampleRate = ctx.sampleRate;
       frames = [];
+      pitches = [];
       heard = [];
-      audioChunks = [];
-      silentFrames = 0;
-      recentPitches = [];
-      recentVoicedDb = [];
-      breathCount = 0;
-      liveStress = 0;
-
-      // Start MediaRecorder for capturing real audio chunks to send to backend STT
-      if (typeof MediaRecorder !== 'undefined') {
-        const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-        const supported = preferred.find((p) => MediaRecorder.isTypeSupported(p)) || '';
-        recordingMimeType = supported || 'audio/webm';
-        try {
-          mediaRecorder = new MediaRecorder(stream, supported ? { mimeType: supported } : undefined);
-          mediaRecorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) audioChunks.push(e.data);
-          };
-          mediaRecorder.start(250); // collect small slices
-        } catch (err) {
-          console.warn('[MediaRecorder] Start error:', err);
-        }
-      }
-
-      // Continuous 100ms acoustic frame sampling: RMS dBFS + Pitch Autocorrelation
       timer = setInterval(() => {
         analyser.getFloatTimeDomainData(buf);
         let sum = 0;
@@ -141,157 +104,45 @@ function createWebMicSource(): AudioSource {
         const rms = Math.sqrt(sum / buf.length);
         latest = rms > 0 ? Math.max(-160, 20 * Math.log10(rms)) : -160;
         frames.push(latest);
-
-        const pitch = detectPitch(buf, ctx?.sampleRate || 44100);
-        latestPitch = pitch;
-
-        if (latest >= VOICED_DB) {
-          silentFrames = 0;
-          recentVoicedDb.push(latest);
-          if (recentVoicedDb.length > 30) recentVoicedDb.shift();
-          if (pitch) {
-            recentPitches.push(pitch);
-            if (recentPitches.length > 20) recentPitches.shift();
-          }
-        } else {
-          silentFrames++;
-          if (latest >= BREATH_DB) breathCount++;
-        }
-
-        // Live Vocal Stress computation:
-        // 1. Loudness level & variability (volume jumps)
-        // 2. Pitch jitter / frequency micro-tremors (unstable fundamental frequency)
-        if (recentVoicedDb.length >= 5) {
-          const meanDb = recentVoicedDb.reduce((a, b) => a + b, 0) / recentVoicedDb.length;
-          const loudnessStress = Math.min(Math.max((meanDb - (-30)) / 20, 0), 1);
-
-          let pitchJitter = 0;
-          if (recentPitches.length >= 4) {
-            let diffSum = 0;
-            for (let i = 1; i < recentPitches.length; i++) {
-              diffSum += Math.abs(recentPitches[i] - recentPitches[i - 1]);
-            }
-            const avgDiff = diffSum / (recentPitches.length - 1);
-            pitchJitter = Math.min(avgDiff / 45, 1); // >45Hz jumps indicate voice crack / strain
-          }
-
-          liveStress = Math.round((0.5 * loudnessStress + 0.5 * pitchJitter) * 100) / 100;
-        } else {
-          liveStress = 0;
-        }
+        pitches.push(latest >= PITCH_MIN_DB ? yinPitch(buf, sampleRate) : 0);
       }, FRAME_MS);
 
-      listening = true;
-
-      // Also run browser SpeechRecognition if available in Chrome/Safari
-      const Ctor = speechRecognitionCtor();
-      if (Ctor) {
-        const rec = new Ctor();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = navigator.language || 'en-US';
-        rec.onresult = (e) => {
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const text = e.results[i][0]?.transcript;
-            if (text) heard.push(text);
-          }
-        };
-        rec.onerror = (e) => {
-          if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') recognition = null;
-        };
-        rec.onend = () => {
-          if (listening && recognition === rec) {
-            try {
-              rec.start();
-            } catch {}
-          }
-        };
-        recognition = rec;
-        try {
-          rec.start();
-        } catch {
-          recognition = null;
-        }
-      }
+      if (micTranscriptSupported) void startTranscription(ctx, input);
+      else console.warn('[Vosk] WebAssembly is unavailable; levels and pitch only.');
     },
-
-    async read(): Promise<AudioChunk | null> {
+    async read() {
       const amplitudeDb = frames;
+      const f0Hz = pitches;
       const transcript = heard.join(' ').trim();
       frames = [];
+      pitches = [];
       heard = [];
-
-      let audioBase64: string | undefined = undefined;
-      if (audioChunks.length > 0) {
-        try {
-          const blob = new Blob(audioChunks, { type: recordingMimeType });
-          audioChunks = [];
-          if (blob.size > 200) {
-            audioBase64 = await blobToBase64(blob);
-          }
-        } catch (e) {
-          console.warn('[AudioRead] Blob conversion failed:', e);
-        }
-      }
-
-      const chunk: AudioChunk = {
-        amplitudeDb,
-        frameMs: FRAME_MS,
-        stress: liveStress,
-        breathing: breathCount > 3 ? 0.6 : 0.0,
-      };
-
-      if (transcript) chunk.transcript = transcript;
-      if (audioBase64) {
-        chunk.audioBase64 = audioBase64;
-        chunk.audioMimeType = recordingMimeType;
-      }
-
-      breathCount = 0;
-      return chunk;
+      return transcript
+        ? { amplitudeDb, frameMs: FRAME_MS, f0Hz, transcript }
+        : { amplitudeDb, frameMs: FRAME_MS, f0Hz };
     },
-
     level() {
       return timer ? latest : null;
     },
-
-    telemetry() {
-      return listening
-        ? {
-            stress: liveStress,
-            silenceSeconds: Math.round((silentFrames * FRAME_MS) / 100) / 10,
-            pitchHz: latestPitch,
-          }
-        : null;
-    },
-
     async stop() {
-      listening = false;
       latest = null;
-      latestPitch = null;
-      liveStress = 0;
       if (timer) clearInterval(timer);
       timer = null;
-
-      try {
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-          mediaRecorder.stop();
-        }
-      } catch {}
-      mediaRecorder = null;
-      audioChunks = [];
-
-      recognition?.stop();
-      recognition = null;
-
+      recognizer?.close();
+      recognizer = null;
       stream?.getTracks().forEach((t) => t.stop());
       stream = null;
-      await ctx?.close().catch(() => {});
-      ctx = null;
+      const audio = ctx;
+      ctx = null; // before awaiting, so a model that finishes loading now sees the session is over
+      await audio?.close().catch(() => {});
     },
   };
 }
 
 export function useMicSource(): AudioSource {
+  // Fetch Vosk's code chunk (not the model) now, so a session started after going offline still has it.
+  useEffect(() => {
+    if (micTranscriptSupported) prewarmVosk().catch(() => {}); // start() retries and warns if it's still missing
+  }, []);
   return useMemo(createWebMicSource, []);
 }

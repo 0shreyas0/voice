@@ -17,7 +17,8 @@ export function CheckInCard({
   dispatchAt: string | null;
   resolving: boolean;
   onCancel: () => void;
-  onSendNow: () => void;
+  /** Omitted for the offline countdown: nothing can be sent until the phone is back online. */
+  onSendNow?: () => void;
 }) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -51,9 +52,11 @@ export function CheckInCard({
         <View className="flex-1">
           <Button nested title="I'm OK" onPress={onCancel} busy={resolving} />
         </View>
-        <View className="flex-1">
-          <Button nested variant="secondary" title="Send now" onPress={onSendNow} disabled={resolving} />
-        </View>
+        {onSendNow ? (
+          <View className="flex-1">
+            <Button nested variant="secondary" title="Send now" onPress={onSendNow} disabled={resolving} />
+          </View>
+        ) : null}
       </Row>
       <CardSection>
         <Text variant="small" tone="ink-3">

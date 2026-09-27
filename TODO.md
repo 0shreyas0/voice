@@ -158,3 +158,18 @@
 - [x] **MP.4** — Web-user hub: replace evaluation sandbox with a Live Acoustic Telemetry card; manual SOS sends only the real `manual_trigger` signal, no fabricated stress values.
 - [x] **MP.5** — Fix `/login` redirect-during-render warning (moved to `useEffect`) and rename mobile IntroScreen eyebrow "Sample route" → "Example walk".
 - [x] **MP.CHECKPOINT** — mobile `npm test` 33/33, `tsc --noEmit` clean both apps, web-user `next build` OK, backend `pytest -q` 494 passed / 9 skipped, `scripts/e2e_full_flow.py` PASS (SMS dry-run, Liaison fallback template), Playwright screenshots of both frontends. Known limitation: OSM/OSRM endpoints unreachable from this cloud sandbox, so the new provider is verified via unit tests only — needs an on-device check.
+- [ ] **SR.9** — Choose a production tile provider (CARTO key or other) and, if wanted, a real places/directions provider for Safe Havens.
+
+## DSP distress engine (2026-09-28)
+
+- [x] **DSP.1** — `compute_baseline` (median-relative, gain invariant) + `ss:baseline:{user_id}` via `/session/start`; tests for ±10 dB invariance.
+- [x] **DSP.2** — Rolling 10 s ambient floor (speech-gated, σ < 2.5 dB) on the phone → `ambient_floor_db` → breath band on the server.
+- [x] **DSP.3** — YIN pitch on web (`src/audio/yinPitch.ts`) → `f0_hz` → pitch jitter in stress; `extract_f0_pyin` + octave-stability test.
+- [x] **DSP.4** — On-device Vosk-WASM transcription replaces the Web Speech API; offline code word → local countdown, carried transcript re-sent online.
+- [x] **DSP.5** — 8 s calm-voice calibration step in Setup.
+- [x] **DSP.6** — Browser acceptance: no audio uploads; offline code word shows the 30 s countdown; offline cancel word calls it off _(automated: `scripts/acceptance-web-offline.ts`, 31/31)_
+- [x] **DSP.7** — Tune against real voices (9 voices vs pYIN): YIN 0.20/0.20, robust pitch spread, default jitter baseline 25 Hz, pYIN Viterbi voicing.
+- [x] **DSP.8** — Load `vosk-browser` on demand, prewarmed on mount (main web bundle 8.6 → 2.8 MB).
+- [x] **DSP.9** — Native: calibration persisted (expo-file-system); on-device speech recognition when supported; Expo Go no longer crashes on the missing speech module.
+- [ ] **DSP.10** — Native pitch via expo-audio `useAudioStream` — test on real iOS/Android phones that it can share the mic with expo-speech-recognition first.
+- [ ] **DSP.11** — Offline countdown copy: "Your circle will hear from you in 0:30" is not true offline (they're told once back online).

@@ -24,7 +24,12 @@ function fakeApi(opts: { evaluate?: Partial<EvaluateResponse>; confirm?: 'ok' | 
     api: {
       startSession: async () => {
         calls.push('start');
-        return { protection_active: true as const, protection_started_at: '2026-09-27T21:00:00+00:00' };
+        return {
+          protection_active: true as const,
+          protection_started_at: '2026-09-27T21:00:00+00:00',
+          baseline: null,
+          keywords: { codeword: null, cancelword: null },
+        };
       },
       evaluate: async (b: EvaluateRequest) => {
         calls.push('evaluate');

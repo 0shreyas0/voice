@@ -86,6 +86,15 @@ describe('api client', () => {
     );
     assert.deepEqual(seen[3].body, { messages: [{ role: 'user', content: 'hi' }] });
     assert.equal(seen[3].headers.Authorization, 'Bearer tok-123');
+    assert.equal(seen[0].body, undefined, 'session start without a calibration sends no body');
+    assert.equal(seen[0].headers['Content-Type'], undefined);
+  });
+
+  it('session start sends the calm-voice calibration when there is one', async () => {
+    const { api, seen } = setup();
+    await api.startSession({ calibration_db: [-30, -31], calibration_f0_hz: [180, 0] });
+    assert.equal(seen[0].url, 'http://api.test/api/detection/session/start');
+    assert.deepEqual(seen[0].body, { calibration_db: [-30, -31], calibration_f0_hz: [180, 0] });
   });
 
   it('login does not send a token', async () => {

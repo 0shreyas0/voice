@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# on-device speech model (npm run fetch-model)
+/public/models/
