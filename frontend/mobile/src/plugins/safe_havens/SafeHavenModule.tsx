@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useUniwind } from 'uniwind';
-import { Card, Chip, Hairline, Icon, Row, Select, Text, useTokens, type SelectItem } from '../../components/ui';
+import { Card, Chip, Hairline, Icon, Row, Select, Text, cn, useResponsive, useTokens, type SelectItem } from '../../components/ui';
 import { safeHavenProvider } from './config';
 import { CATEGORY } from './glyphs';
 import { buildMapState } from './mapPage';
@@ -14,7 +14,14 @@ import type { LatLng, SafeHavenDestination, SafeHavenRoute } from './types';
 
 const miles = (n: number) => `${n < 0.1 ? n.toFixed(2) : n.toFixed(1)} mi`;
 
-export function SafeHavenModule({ userLocation }: { userLocation: LatLng | null }) {
+export function SafeHavenModule({
+  userLocation,
+  mapHeight,
+}: {
+  userLocation: LatLng | null;
+  mapHeight?: string;
+}) {
+  const { isDesktop } = useResponsive();
   const provider = safeHavenProvider;
   const t = useTokens();
   const { theme } = useUniwind();
@@ -88,7 +95,12 @@ export function SafeHavenModule({ userLocation }: { userLocation: LatLng | null 
         {provider.isSample ? <Chip label="Sample places" tone="sand" /> : null}
       </Row>
 
-      <View className="h-44 overflow-hidden rounded-xl bg-surface-muted">
+      <View
+        className={cn(
+          'overflow-hidden rounded-xl bg-surface-muted',
+          mapHeight ?? (isDesktop ? 'h-[400px]' : 'h-44')
+        )}
+      >
         <SafeHavenMap state={mapState} onOffline={onOffline} />
         {offline ? (
           <View className="absolute inset-0 items-center justify-center">

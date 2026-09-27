@@ -140,6 +140,9 @@ export const MAP_HTML = `<!doctype html>
     subdomains: ['a', 'b', 'c']
   }).addTo(map);
   places = L.layerGroup().addTo(map);
+  window.addEventListener('resize', function () {
+    if (map) map.invalidateSize();
+  });
   if (pending) apply(pending);
   else map.setView([40.7527, -73.9772], 15);
   post({ type: 'ready' });

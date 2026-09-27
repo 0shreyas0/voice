@@ -40,7 +40,7 @@ export function AuthScreen({
   const signup = mode === 'signup';
 
   return (
-    <Screen>
+    <Screen maxWidth="max-w-[460px]">
       <Row className="justify-between items-center">
         {onBack ? <IconButton icon={ArrowLeft} label="Back" onPress={onBack} /> : <View />}
         <Row className="items-center gap-3">

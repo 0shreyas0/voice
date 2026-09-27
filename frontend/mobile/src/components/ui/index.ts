@@ -1,5 +1,5 @@
 // Zero-business-logic primitives (HeroUI Native + Uniwind). Nothing here knows about the API or detection.
-export { Box, Card, CardSection, Hairline, PressableCard, Row, Screen } from './Box';
+export { Box, Card, CardSection, Hairline, PressableCard, Row, Screen, useResponsive } from './Box';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Chip, type ChipTone } from './Chip';
 export { cn } from './cn';

@@ -8,8 +8,6 @@ import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
-import { DMMono_400Regular } from '@expo-google-fonts/dm-mono/400Regular';
-import { DMMono_500Medium } from '@expo-google-fonts/dm-mono/500Medium';
 import { HeroUINativeProvider, type HeroUINativeConfig } from 'heroui-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -155,8 +153,6 @@ export default function App() {
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
-    DMMono_400Regular,
-    DMMono_500Medium,
   });
 
   const [themeRestored, setThemeRestored] = useState(false);
