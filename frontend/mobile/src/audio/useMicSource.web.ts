@@ -67,6 +67,7 @@ function createWebMicSource(): AudioSource {
   let ctx: AudioContext | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   let recognizer: VoskRecognizer | null = null;
+  let webRec: any = null;
 
   // Runs in the background so metering starts at once; the first model load can take a while.
   async function startTranscription(audio: AudioContext, input: AudioNode) {
@@ -97,6 +98,43 @@ function createWebMicSource(): AudioSource {
       frames = [];
       pitches = [];
       heard = [];
+
+      // 1. Browser Web Speech Recognition (instant live transcript)
+      const SpeechRecognition =
+        typeof window !== 'undefined'
+          ? (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any }).SpeechRecognition ||
+            (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any }).webkitSpeechRecognition
+          : null;
+
+      webRec = null;
+      if (SpeechRecognition) {
+        try {
+          webRec = new SpeechRecognition();
+          webRec.continuous = true;
+          webRec.interimResults = true;
+          webRec.lang = 'en-US';
+          webRec.onresult = (e: any) => {
+            for (let i = e.resultIndex; i < e.results.length; ++i) {
+              const text = e.results[i][0]?.transcript;
+              if (text && typeof text === 'string') {
+                heard.push(text);
+              }
+            }
+          };
+          webRec.onerror = () => {};
+          webRec.onend = () => {
+            if (timer) {
+              try {
+                webRec?.start();
+              } catch {}
+            }
+          };
+          webRec.start();
+        } catch (e) {
+          console.warn('[WebSpeech] Fallback to Vosk:', e);
+        }
+      }
+
       timer = setInterval(() => {
         analyser.getFloatTimeDomainData(buf);
         let sum = 0;
@@ -108,7 +146,7 @@ function createWebMicSource(): AudioSource {
       }, FRAME_MS);
 
       if (micTranscriptSupported) void startTranscription(ctx, input);
-      else console.warn('[Vosk] WebAssembly is unavailable; levels and pitch only.');
+      else if (!SpeechRecognition) console.warn('[Speech] Live speech recognition is unavailable; levels and pitch only.');
     },
     async read() {
       const amplitudeDb = frames;
@@ -128,6 +166,10 @@ function createWebMicSource(): AudioSource {
       latest = null;
       if (timer) clearInterval(timer);
       timer = null;
+      try {
+        webRec?.stop();
+      } catch {}
+      webRec = null;
       recognizer?.close();
       recognizer = null;
       stream?.getTracks().forEach((t) => t.stop());

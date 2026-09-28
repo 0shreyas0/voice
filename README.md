@@ -7,6 +7,13 @@ No LLM can fire an alert; LLMs only word messages (with a template fallback), su
 
 - Spec: [`MASTER_PROMPT.md`](./MASTER_PROMPT.md) · Interfaces: [`CONTRACTS.md`](./CONTRACTS.md) · Build state: [`PROGRESS.md`](./PROGRESS.md)
 
+## Current state (2026-09-28)
+
+- Backend + core detection flow are in place and verified in the repo.
+- The current focus is on the product/UI pass: the user dashboard is being re-scoped to Home, Alerts, Contacts, and History, while Safe Places stays on the Home view.
+- The mobile background trigger path is only feasible on Android when the app runs under a foreground service with the required permissions; Expo Go cannot do true background phone-call capture.
+- The current implementation intent is mobile-first emergency flow with backend-authoritative trigger logic, not a browser-only fake trigger path.
+
 ## Services
 
 | Service | Path | Port |

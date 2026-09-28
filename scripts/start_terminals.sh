@@ -189,7 +189,7 @@ cat << 'EOF' > "${ROOT_DIR}/.vscode/tasks.json"
     {
       "label": "Mobile App (:8081)",
       "type": "shell",
-      "command": "if [ ! -d node_modules ]; then npm install; fi; npx expo start --web",
+      "command": "if [ ! -d node_modules ]; then npm install; fi; npx expo start",
       "options": {
         "cwd": "${workspaceFolder}/frontend/mobile"
       },
@@ -246,7 +246,7 @@ tell application "Terminal"
 
     tell application "System Events" to tell process "Terminal" to keystroke "t" using command down
     delay 0.3
-    do script "cd \"${ROOT_DIR}/frontend/mobile\" && echo -ne \"\\\\033]0;Mobile App :8081\\\\007\"; npx expo start --web" in selected tab of front window
+    do script "cd \"${ROOT_DIR}/frontend/mobile\" && echo -ne \"\\\\033]0;Mobile App :8081\\\\007\"; npx expo start" in selected tab of front window
 end tell
 APPLESCRIPT
     echo -e "${GREEN}✓ All 6 server terminal tabs launched in Terminal.app${NC}"

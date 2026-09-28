@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { redirect, usePathname } from 'next/navigation';
 import NextLink from 'next/link';
-import { History, House, LogOut, MapPinned, SlidersHorizontal, Users } from 'lucide-react';
+import { History, House, LogOut, Users } from 'lucide-react';
 import { api } from '@/api';
 import { useAuth } from '@/auth';
 import BrandMark from '@/components/domain/BrandMark';
@@ -15,10 +15,9 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 const NAV = [
   { href: '/', label: 'Home', short: 'Home', icon: House },
-  { href: '/safe-places', label: 'Safe places', short: 'Places', icon: MapPinned },
-  { href: '/alerts', label: 'Alert history', short: 'Alerts', icon: History },
-  { href: '/contacts', label: 'Trusted contacts', short: 'Contacts', icon: Users },
-  { href: '/settings', label: 'Safety settings', short: 'Settings', icon: SlidersHorizontal },
+  { href: '/alerts', label: 'Alerts', short: 'Alerts', icon: History },
+  { href: '/contacts', label: 'Contacts', short: 'Contacts', icon: Users },
+  { href: '/history', label: 'History', short: 'History', icon: History },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -92,14 +91,6 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-auto flex flex-col gap-3 border-t border-hairline pt-4">
-          <div className="flex items-center justify-between rounded-medium bg-surface-muted/60 p-2.5">
-            <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-live animate-pulse" />
-              <span className="text-2xs font-medium uppercase tracking-wider text-ink-2">Engine Ready</span>
-            </div>
-            <span className="text-2xs font-mono text-ink-3">v1.0</span>
-          </div>
-
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex min-w-0 items-center gap-3">
               <span
@@ -133,20 +124,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        {/* Persistent protection status */}
-        <header className="sticky top-0 z-20 border-b border-hairline bg-surface/90 backdrop-blur-md">
-          <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1560px] px-4 py-2 sm:px-6 lg:px-8">
-            <StatusHeader />
-          </div>
-        </header>
-
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl 2xl:max-w-[1560px] flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
           {children}
         </main>
       </div>
 
       {/* Mobile bottom nav */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-hairline bg-surface lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-hairline bg-surface lg:hidden">
         {NAV.map(({ href, short, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (

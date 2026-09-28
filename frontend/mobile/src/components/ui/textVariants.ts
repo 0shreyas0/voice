@@ -12,9 +12,13 @@ export const text = tv({
       small: 'font-sans text-sm text-ink-2',
       label: 'font-sans-medium text-sm text-ink',
       eyebrow: 'font-sans-medium text-xs uppercase tracking-[0.55px] text-ink-3',
-      /** Coordinates, times, distances, percentages. Use the app sans family to read like commerce UI. */
+      /** Inline numbers / coordinates. Uses sans-medium to blend with body copy. */
       mono: 'font-sans-medium text-sm text-ink-2',
       monoStrong: 'font-sans-semibold text-sm text-ink',
+      /** Bebas Neue — Instamart-style bold numerics (countdowns, scores, elapsed times). */
+      timer: 'font-timer text-3xl tracking-wide text-ink leading-none',
+      /** Larger variant for the hero walk-session timer. */
+      timerLg: 'font-timer text-5xl tracking-wide text-ink leading-none',
     },
     tone: {
       ink: 'text-ink',

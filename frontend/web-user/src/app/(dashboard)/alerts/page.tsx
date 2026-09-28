@@ -14,7 +14,7 @@ import {
   Timer,
   Volume2,
 } from 'lucide-react';
-import { api, errorMessage, type Alert } from '@/api';
+import { api, errorMessage, type Alert, type SafetyConfig } from '@/api';
 import { ResolutionChip, TestChip } from '@/components/domain/AlertChips';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -35,9 +35,23 @@ export default function AlertsPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [config, setConfig] = useState<SafetyConfig | null>(null);
 
   const [filter, setFilter] = useState<FilterType>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Phrase and sensitivity editor states
+  const [newCodeword, setNewCodeword] = useState('');
+  const [codewordSaving, setCodewordSaving] = useState(false);
+  const [codewordError, setCodewordError] = useState<string | null>(null);
+  const [codewordSuccess, setCodewordSuccess] = useState(false);
+
+  const [newCancelword, setNewCancelword] = useState('');
+  const [cancelwordSaving, setCancelwordSaving] = useState(false);
+  const [cancelwordError, setCancelwordError] = useState<string | null>(null);
+  const [cancelwordSuccess, setCancelwordSuccess] = useState(false);
+
+  const [sensitivitySaving, setSensitivitySaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,6 +68,12 @@ export default function AlertsPage() {
       .catch((err) => {
         if (!cancelled) setError(errorMessage(err));
       });
+    api
+      .getConfig()
+      .then((next) => {
+        if (!cancelled) setConfig(next);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -108,6 +128,219 @@ export default function AlertsPage() {
           </div>
         )}
       </div>
+
+      {/* Safety Word & Alert Policy Configuration with Inline Editor */}
+      {config && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Codeword & Cancelword Editor */}
+          <Card as="section" aria-label="Safety Words Management" className="border-hairline bg-surface">
+            <CardHeader
+              eyebrow="Discreet Voice Triggers"
+              title="Safe Word & Cancel Word Configuration"
+              description="Configure secret voice phrases validated by the backend engine. The codeword triggers an instant alert, while the cancelword cancels the countdown."
+            />
+            <CardBody className="flex flex-col gap-6">
+              {/* Codeword Section */}
+              <div className="flex flex-col gap-3 rounded-large border border-hairline bg-surface-muted/50 p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-ink">Code Word (Safe Trigger)</span>
+                    <Chip tone={config.codeword_set ? 'accent' : 'neutral'}>
+                      {config.codeword_set ? 'Active' : 'Not Set'}
+                    </Chip>
+                  </div>
+                  {config.codeword_masked && (
+                    <Mono className="text-small font-bold text-ink">{config.codeword_masked}</Mono>
+                  )}
+                </div>
+                <p className="text-2xs text-ink-3">
+                  Say this naturally during a call or walk to silently dispatch an emergency alert to your contacts.
+                </p>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newCodeword.trim()) return;
+                    setCodewordSaving(true);
+                    setCodewordError(null);
+                    setCodewordSuccess(false);
+                    try {
+                      const updated = await api.setCodeword(newCodeword.trim());
+                      setConfig(updated);
+                      setNewCodeword('');
+                      setCodewordSuccess(true);
+                    } catch (err) {
+                      setCodewordError(errorMessage(err));
+                    } finally {
+                      setCodewordSaving(false);
+                    }
+                  }}
+                  className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                >
+                  <input
+                    type="text"
+                    value={newCodeword}
+                    onChange={(e) => {
+                      setNewCodeword(e.target.value);
+                      setCodewordError(null);
+                      setCodewordSuccess(false);
+                    }}
+                    placeholder="Enter new code word (e.g. blue pineapple)"
+                    className="flex-1 rounded-medium border border-hairline bg-surface px-3 py-1.5 text-small text-ink placeholder:text-ink-4 focus:outline-none focus:ring-1 focus:ring-route"
+                  />
+                  <Button
+                    type="submit"
+                    tone="primary"
+                    size="sm"
+                    isLoading={codewordSaving}
+                    isDisabled={!newCodeword.trim()}
+                  >
+                    Save Code Word
+                  </Button>
+                </form>
+                {codewordError && <p className="text-2xs text-sand-600 dark:text-sand-400">{codewordError}</p>}
+                {codewordSuccess && (
+                  <p className="text-2xs text-emerald-600 dark:text-emerald-400">
+                    ✓ Code word updated and armed across all sessions.
+                  </p>
+                )}
+              </div>
+
+              {/* Cancelword Section */}
+              <div className="flex flex-col gap-3 rounded-large border border-hairline bg-surface-muted/50 p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-ink">Cancel Word (Stop Countdown)</span>
+                    <Chip tone={config.cancelword_set ? 'accent' : 'neutral'}>
+                      {config.cancelword_set ? 'Active' : 'Not Set'}
+                    </Chip>
+                  </div>
+                  {config.cancelword_masked && (
+                    <Mono className="text-small font-bold text-ink">{config.cancelword_masked}</Mono>
+                  )}
+                </div>
+                <p className="text-2xs text-ink-3">
+                  Say this during the 30-second countdown window to abort dispatch before any SMS is sent.
+                </p>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newCancelword.trim()) return;
+                    setCancelwordSaving(true);
+                    setCancelwordError(null);
+                    setCancelwordSuccess(false);
+                    try {
+                      const updated = await api.setCancelword(newCancelword.trim());
+                      setConfig(updated);
+                      setNewCancelword('');
+                      setCancelwordSuccess(true);
+                    } catch (err) {
+                      setCancelwordError(errorMessage(err));
+                    } finally {
+                      setCancelwordSaving(false);
+                    }
+                  }}
+                  className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                >
+                  <input
+                    type="text"
+                    value={newCancelword}
+                    onChange={(e) => {
+                      setNewCancelword(e.target.value);
+                      setCancelwordError(null);
+                      setCancelwordSuccess(false);
+                    }}
+                    placeholder="Enter new cancel word (e.g. safe harbor)"
+                    className="flex-1 rounded-medium border border-hairline bg-surface px-3 py-1.5 text-small text-ink placeholder:text-ink-4 focus:outline-none focus:ring-1 focus:ring-route"
+                  />
+                  <Button
+                    type="submit"
+                    tone="secondary"
+                    size="sm"
+                    isLoading={cancelwordSaving}
+                    isDisabled={!newCancelword.trim()}
+                  >
+                    Save Cancel Word
+                  </Button>
+                </form>
+                {cancelwordError && <p className="text-2xs text-sand-600 dark:text-sand-400">{cancelwordError}</p>}
+                {cancelwordSuccess && (
+                  <p className="text-2xs text-emerald-600 dark:text-emerald-400">
+                    ✓ Cancel word updated and active.
+                  </p>
+                )}
+              </div>
+            </CardBody>
+          </Card>
+
+          {/* Sensitivity & Dispatch Rules */}
+          <Card as="section" aria-label="Detection Sensitivity and Policies" className="border-hairline bg-surface">
+            <CardHeader
+              eyebrow="Telemetry Thresholds"
+              title="Detection Sensitivity Level"
+              description="Calibrates the fusion engine's threshold for acoustic stress, irregular respiration, and silence."
+            />
+            <CardBody className="flex flex-col gap-4">
+              <div className="grid gap-2">
+                {[
+                  {
+                    level: 'low' as const,
+                    name: 'Low Sensitivity',
+                    desc: 'Requires strong combined distress signals; suited for noisy public transit.',
+                  },
+                  {
+                    level: 'medium' as const,
+                    name: 'Medium Sensitivity (Recommended)',
+                    desc: 'Balanced detection curve for standard commutes and evening walks.',
+                  },
+                  {
+                    level: 'high' as const,
+                    name: 'High Sensitivity',
+                    desc: 'High readiness with faster trigger response for isolated nighttime routes.',
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.level}
+                    type="button"
+                    onClick={async () => {
+                      if (config.sensitivity_level === item.level) return;
+                      setSensitivitySaving(true);
+                      try {
+                        const updated = await api.setSensitivity(item.level);
+                        setConfig(updated);
+                      } catch (err) {
+                        setError(errorMessage(err));
+                      } finally {
+                        setSensitivitySaving(false);
+                      }
+                    }}
+                    disabled={sensitivitySaving}
+                    className={`flex flex-col gap-1 rounded-medium border p-3 text-left transition-colors ${
+                      config.sensitivity_level === item.level
+                        ? 'border-route bg-surface-muted/90 shadow-xs'
+                        : 'border-hairline bg-surface hover:bg-surface-muted/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-small font-semibold text-ink">{item.name}</span>
+                      {config.sensitivity_level === item.level && (
+                        <Chip tone="accent">Active</Chip>
+                      )}
+                    </div>
+                    <span className="text-2xs text-ink-3">{item.desc}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-2 rounded-medium border border-hairline bg-surface-muted/30 p-3 text-2xs text-ink-3">
+                <p className="font-semibold text-ink-2">Deterministic Engine Guarantee:</p>
+                <p className="mt-1">
+                  Spoken codewords immediately bypass acoustic thresholds to trigger dispatch. The 30s countdown guarantees cancel window safety before external contact dispatch.
+                </p>
+              </div>
+            </CardBody>
+          </Card>
+        </div>
+      )}
 
       {error && <Notice tone="sand" title="Couldn't load alerts">{error}</Notice>}
       {!items && !error && <Loading label="Loading incident records" rows={4} />}

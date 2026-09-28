@@ -39,8 +39,11 @@ export interface Alert {
   resolution: string | null;
   resolution_method: string | null;
   confidence_breakdown: Record<string, unknown> | null;
+  location_lat: number | null;
+  location_lng: number | null;
   is_test: boolean;
   summary_text: string | null;
+  queue_published_at: string | null;
 }
 export interface EvaluateRequest {
   amplitude_db?: number[];
@@ -163,6 +166,8 @@ export function createApiClient(opts: ClientOptions) {
     // §2.1 contacts / config / status
     listContacts: (): Promise<Contact[]> => api('GET', '/api/contacts'),
     addContact: (c: { name: string; phone: string; role?: ContactRole }): Promise<Contact> => api('POST', '/api/contacts', c),
+    updateContact: (id: string, patch: { name?: string; role?: ContactRole }): Promise<Contact> =>
+      api('PATCH', `/api/contacts/${encodeURIComponent(id)}`, patch),
     deleteContact: (id: string): Promise<null> => api('DELETE', `/api/contacts/${encodeURIComponent(id)}`),
     sendContactOtp: (id: string): Promise<{ otp_sent: boolean; debug_otp?: string | null }> =>
       api('POST', `/api/contacts/${encodeURIComponent(id)}/send-otp`),
@@ -173,6 +178,8 @@ export function createApiClient(opts: ClientOptions) {
     setCancelword: (phrase: string): Promise<Config> => api('PUT', '/api/config/cancelword', { phrase }),
     setSensitivity: (level: Sensitivity): Promise<Config> => api('PUT', '/api/config/sensitivity', { level }),
     getStatus: (): Promise<Status> => api('GET', '/api/status'),
+    listAlerts: (params?: { limit?: number; before?: string }): Promise<{ items: Alert[]; next_before: string | null }> =>
+      api('GET', '/api/alerts' + (params ? '?' + new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString() : '')),
 
     // §2.2 detection + resolve
     startSession: (calibration?: { calibration_db: number[]; calibration_f0_hz?: number[] }): Promise<SessionStart> =>

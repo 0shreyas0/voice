@@ -11,6 +11,8 @@ import { useMicSource } from '../audio/useMicSource';
 import {
   AmbientWave,
   CheckInCard,
+  CodewordDetectionCard,
+  ConfidenceBreakdownCard,
   ContactPills,
   GuardStatusChip,
   HoldToNotify,
@@ -21,6 +23,7 @@ import { Button, Card, CardSection, IconButton, Note, Row, Screen, Text, ThemeTo
 import { SlidersHorizontal } from '../components/ui/icons';
 import { loadCalibration } from '../detection/calibrationStore';
 import { createDetectionLoop, type AudioSource, type DetectionLoop } from '../detection/loop';
+import { phraseInTranscript } from '../detection/phraseMatch';
 import { startLocation } from '../location';
 import { SafeHavenModule } from '../plugins/safe_havens';
 import { useCurrentLocation } from '../useCurrentLocation';
@@ -32,8 +35,26 @@ function KeepAwake() {
 }
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : e instanceof Error ? e.message : String(e));
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
+
+/** Elapsed walk timer — ticks every second, renders in Bebas Neue. */
+function WalkTimer({ startedAt }: { startedAt: string }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const elapsedSec = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000));
+  const h = Math.floor(elapsedSec / 3600);
+  const m = Math.floor((elapsedSec % 3600) / 60);
+  const s = elapsedSec % 60;
+  const label = h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+    : `${m}:${String(s).padStart(2, '0')}`;
+
+  return <Text variant="timerLg">{label}</Text>;
+}
 
 type Pending = { alertId: string; dispatchAt: string | null };
 
@@ -107,7 +128,7 @@ function DistressTelemetryView({
       <Row className="gap-2">
         <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
           <Text variant="eyebrow">Vocal Stress</Text>
-          <Text variant="monoStrong" className={isStressAlert ? 'text-invalid' : 'text-ink'}>
+          <Text variant="timer" className={isStressAlert ? 'text-invalid' : 'text-ink'}>
             {stressPct !== null ? `${stressPct}%` : '—'}
           </Text>
           <Text variant="mono" className="text-xs text-ink-3">
@@ -117,7 +138,7 @@ function DistressTelemetryView({
 
         <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
           <Text variant="eyebrow">Trailing Silence</Text>
-          <Text variant="monoStrong" className={isSilenceAlert ? 'text-invalid' : 'text-ink'}>
+          <Text variant="timer" className={isSilenceAlert ? 'text-invalid' : 'text-ink'}>
             {silenceSec !== null ? `${silenceSec.toFixed(1)}s` : '—'}
           </Text>
           <Text variant="mono" className="text-xs text-ink-3">
@@ -127,8 +148,8 @@ function DistressTelemetryView({
 
         <View className="flex-1 gap-0.5 rounded-lg border border-hairline bg-surface p-2">
           <Text variant="eyebrow">Breathing</Text>
-          <Text variant="monoStrong" className={isBreathingIrregular ? 'text-invalid' : 'text-ink'}>
-            {breathingPct !== null ? (isBreathingIrregular ? 'Irregular' : 'Regular') : '—'}
+          <Text variant="timer" className={isBreathingIrregular ? 'text-invalid' : 'text-ink'}>
+            {breathingPct !== null ? (isBreathingIrregular ? 'IRR' : 'OK') : '—'}
           </Text>
           <Text variant="mono" className="text-xs text-ink-3">
             {breathingPct !== null ? `${breathingPct}%` : 'Waiting for first reading'}
@@ -381,6 +402,7 @@ export function SessionScreen({
     onSignOut();
   }
 
+
   const getLevel = useCallback(() => audioRef.current?.level?.() ?? null, []);
   const getTelemetry = useCallback(() => (audioRef.current as any)?.telemetry?.() ?? null, []);
 
@@ -402,7 +424,7 @@ export function SessionScreen({
           </Row>
           <Row className="items-center gap-3">
             <ThemeToggle />
-            <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} disabled={protectionOn} />
+            <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} />
             <Button variant="ghost" size="md" title="Sign out" onPress={signOut} />
           </Row>
         </Row>
@@ -433,7 +455,7 @@ export function SessionScreen({
                 <Row className="justify-between">
                   <Text variant="eyebrow">Walk session</Text>
                   {status?.protection_active && status.protection_started_at ? (
-                    <Text variant="mono">{`since ${clock(status.protection_started_at)}`}</Text>
+                    <WalkTimer startedAt={status.protection_started_at} />
                   ) : null}
                 </Row>
                 <AmbientWave active={listening} getLevel={getLevel} />
@@ -470,7 +492,22 @@ export function SessionScreen({
               ) : null}
             </Card>
 
-            <SecurityPhraseCard codewordSet={!!config?.codeword_set} />
+            {/* Codeword Spotter & Action Protocol */}
+            <CodewordDetectionCard
+              codewordMasked={config?.codeword_masked ?? null}
+              cancelwordMasked={config?.cancelword_masked ?? null}
+              activeTranscript={recentTranscript}
+              isGuarding={protectionOn}
+              onOpenSetup={onEditSetup}
+            />
+
+            {/* Confidence Breakdown Card */}
+            {lastCheck?.breakdown ? (
+              <ConfidenceBreakdownCard
+                breakdown={lastCheck.breakdown}
+                title="Distress Acoustic Breakdown"
+              />
+            ) : null}
 
             {/* Emergency Action Card */}
             <Card>
@@ -494,7 +531,7 @@ export function SessionScreen({
               <CardSection className="gap-3">
                 <Row className="justify-between">
                   <Text variant="eyebrow">Emergency Circle</Text>
-                  <Button variant="link" title="Edit" onPress={onEditSetup} disabled={protectionOn} />
+                  <Button variant="link" title="Edit" onPress={onEditSetup} />
                 </Row>
                 <ContactPills contacts={contacts} />
               </CardSection>
@@ -532,7 +569,7 @@ export function SessionScreen({
         <GuardStatusChip active={protectionOn} />
         <Row className="items-center gap-2">
           <ThemeToggle />
-          <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} disabled={protectionOn} />
+          <IconButton icon={SlidersHorizontal} label="Setup" onPress={onEditSetup} />
         </Row>
       </Row>
 
@@ -567,7 +604,7 @@ export function SessionScreen({
           <Row className="justify-between">
             <Text variant="eyebrow">Walk</Text>
             {status?.protection_active && status.protection_started_at ? (
-              <Text variant="mono">{`since ${clock(status.protection_started_at)}`}</Text>
+              <WalkTimer startedAt={status.protection_started_at} />
             ) : null}
           </Row>
           <AmbientWave active={listening} getLevel={getLevel} />
@@ -604,12 +641,27 @@ export function SessionScreen({
         ) : null}
       </Card>
 
-      <SecurityPhraseCard codewordSet={!!config?.codeword_set} />
+      {/* Dedicated Codeword Detection & Action Protocol Card */}
+      <CodewordDetectionCard
+        codewordMasked={config?.codeword_masked ?? null}
+        cancelwordMasked={config?.cancelword_masked ?? null}
+        activeTranscript={recentTranscript}
+        isGuarding={protectionOn}
+        onOpenSetup={onEditSetup}
+      />
+
+      {/* Live Confidence Breakdown Card */}
+      {lastCheck?.breakdown ? (
+        <ConfidenceBreakdownCard
+          breakdown={lastCheck.breakdown}
+          title="Distress Acoustic Breakdown"
+        />
+      ) : null}
 
       <View className="gap-2">
         <Row className="justify-between">
           <Text variant="eyebrow">Circle</Text>
-          <Button variant="link" title="Edit" onPress={onEditSetup} disabled={protectionOn} />
+          <Button variant="link" title="Edit" onPress={onEditSetup} />
         </Row>
         <ContactPills contacts={contacts} />
       </View>
@@ -618,3 +670,4 @@ export function SessionScreen({
     </Screen>
   );
 }
+

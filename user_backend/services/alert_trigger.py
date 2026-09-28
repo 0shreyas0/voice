@@ -196,7 +196,13 @@ def on_countdown_expired(alert_id: str) -> None:
 
 
 def dispatch_to_contact(alert: dict, contact: dict, message: str, used_fallback_template: bool) -> dict:
-    """Send one SMS and record its alert_dispatches row. Returns the /dispatch response shape."""
+    """Send one SMS and record its alert_dispatches row.
+
+    Emergency dispatch is strictly limited to verified contacts. A deleted or never-verified
+    contact remains non-dispatchable even if it still has a phone number on file.
+    """
+    if not contact.get("is_verified"):
+        raise PermissionError("contact must be verified before emergency dispatch")
     result = send_sms(contact["phone"], message, is_test=bool(alert["is_test"]))
     row = repo.create_dispatch(
         alert["id"], contact["id"], message, "sms", used_fallback_template, delivery_status(result["status"])
@@ -236,9 +242,15 @@ def _send_fallback_to_remaining(alert: dict) -> None:
         if current["resolution"] == "cancelled":
             log.info("alert_event_id=%s: cancelled during dispatch; stopping", alert["id"])
             return
+        if not contact.get("is_verified"):
+            log.info("alert_event_id=%s: skipping unverified contact %s for fallback dispatch", alert["id"], contact["id"])
+            continue
         if any(d["contact_id"] == contact["id"] for d in repo.list_dispatches(alert["id"])):
             continue
-        dispatch_to_contact(current, contact, message, used_fallback_template=True)
+        try:
+            dispatch_to_contact(current, contact, message, used_fallback_template=True)
+        except PermissionError:
+            log.info("alert_event_id=%s: contact %s is still unverified; skipping", alert["id"], contact["id"])
 
 
 def _should_dispatch(alert: dict) -> bool:

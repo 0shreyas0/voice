@@ -173,6 +173,13 @@
 **Agent:** AGENT-FRONTEND  
 **Depends on:** Phases B ✅ C ✅ F ✅
 
+### Current state (2026-09-28)
+
+- Product focus is now the mobile-first emergency flow and dashboard re-layout.
+- Web user navigation is being reshaped to Home → Alerts → Contacts → History, with Safe Places shown on the Home screen only.
+- The mobile alarm flow remains backend-authoritative; background audio wake-up is only realistic on Android with a foreground-service configuration and the phone powered on.
+- The repo is already consistent with the real platform constraints; the current work is product/UI polish, not fake background detection.
+
 ### Sub-steps
 - [x] G.1 — User Web App: signup/login screen (M24)
 - [x] G.2 — User Web App: contacts management (M24)

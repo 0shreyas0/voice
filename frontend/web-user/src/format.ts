@@ -94,3 +94,13 @@ export const DELIVERY_LABELS: Record<DeliveryStatus, string> = {
 };
 
 export const CHANNEL_LABELS: Record<string, string> = { sms: 'SMS', push: 'Push', call: 'Call' };
+
+/** Formats Indian phone numbers cleanly as 10 digits without +91 clutter (e.g. 98765 43210). */
+export function formatPhone(phone: string | null | undefined): string {
+  if (!phone) return '—';
+  const clean = phone.replace(/^\+91/, '').replace(/\s+/g, '');
+  if (clean.length === 10) {
+    return `${clean.slice(0, 5)} ${clean.slice(5)}`;
+  }
+  return clean;
+}

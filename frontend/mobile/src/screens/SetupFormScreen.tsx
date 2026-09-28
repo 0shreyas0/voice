@@ -1,11 +1,10 @@
-// G.11 fallback — plain setup form against the user REST endpoints.
-// Collision checks are NOT done here: the backend decides and we show its `detail` verbatim.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError, type ApiClient, type Config, type Contact, type ContactRole, type Sensitivity } from '../api/client';
 import { useMicSource } from '../audio/useMicSource';
 import { Button, Card, CardSection, Chip, Field, Hairline, IconButton, Note, Row, Screen, Segmented, Text, ThemeToggle, useResponsive } from '../components/ui';
 import { X } from '../components/ui/icons';
+import { VoicePhraseEnrollmentCard, CodewordProtocolEditor } from '../components/domain';
 import { clearCalibration, loadCalibration, saveCalibration, type Calibration } from '../detection/calibrationStore';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
@@ -29,58 +28,6 @@ const LEVELS: { value: Sensitivity; label: string }[] = [
   { value: 'high', label: 'High' },
 ];
 
-function PhraseEditor({
-  label,
-  hint,
-  masked,
-  save,
-}: {
-  label: string;
-  hint: string;
-  masked: string | null | undefined;
-  save: (phrase: string) => Promise<void>;
-}) {
-  const [value, setValue] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
-
-  async function submit() {
-    setBusy(true);
-    setError('');
-    setSaved(false);
-    try {
-      await save(value);
-      setValue('');
-      setSaved(true);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card>
-      <CardSection className="gap-3">
-        <Row className="justify-between">
-          <Text variant="h3">{label}</Text>
-          <Text variant="mono">{masked ?? 'not set'}</Text>
-        </Row>
-        <Text variant="small">{hint}</Text>
-        <Field
-          label={`New ${label.toLowerCase()}`}
-          value={value}
-          onChangeText={setValue}
-          onSubmitEditing={submit}
-          error={error}
-        />
-        {saved ? <Note tone="accent">Saved.</Note> : null}
-      </CardSection>
-      <Button nested variant="secondary" title="Save" onPress={submit} busy={busy} disabled={!value.trim()} />
-    </Card>
-  );
-}
 
 /** Records ~8 s of the user's calm voice; sent with each walk so the server can build their baseline. */
 function CalmVoiceCard() {
@@ -490,20 +437,26 @@ export function SetupFormScreen({
             />
           </View>
 
-          {/* Right Column: Code Words & Sensitivity */}
+          {/* Right Column: Code Words, Protocol & Sensitivity */}
           <View className="flex-1 gap-4">
-            <PhraseEditor
+            <VoicePhraseEnrollmentCard
               label="Code word"
-              hint="Say it on a call and your circle is quietly told."
+              type="codeword"
+              hint="Say it out loud on speaker or in conversation to trigger distress protocol quietly."
               masked={config?.codeword_masked}
-              save={async (p) => setConfig(await api.setCodeword(p))}
+              otherMasked={config?.cancelword_masked}
+              onSave={async (p) => setConfig(await api.setCodeword(p))}
             />
-            <PhraseEditor
+            <VoicePhraseEnrollmentCard
               label="Cancel word"
-              hint="Say it during a check-in to call it off."
+              type="cancelword"
+              hint="Say it out loud during a check-in to abort the countdown immediately."
               masked={config?.cancelword_masked}
-              save={async (p) => setConfig(await api.setCancelword(p))}
+              otherMasked={config?.codeword_masked}
+              onSave={async (p) => setConfig(await api.setCancelword(p))}
             />
+
+            <CodewordProtocolEditor />
 
             <Card>
               <CardSection className="gap-3">
@@ -555,18 +508,25 @@ export function SetupFormScreen({
         handleResendOtp={handleResendOtp}
       />
 
-      <PhraseEditor
+      <VoicePhraseEnrollmentCard
         label="Code word"
-        hint="Say it on a call and your circle is quietly told."
+        type="codeword"
+        hint="Say it out loud on speaker or in conversation to trigger distress protocol quietly."
         masked={config?.codeword_masked}
-        save={async (p) => setConfig(await api.setCodeword(p))}
+        otherMasked={config?.cancelword_masked}
+        onSave={async (p) => setConfig(await api.setCodeword(p))}
       />
-      <PhraseEditor
+
+      <VoicePhraseEnrollmentCard
         label="Cancel word"
-        hint="Say it during a check-in to call it off."
+        type="cancelword"
+        hint="Say it out loud during a check-in to abort the countdown immediately."
         masked={config?.cancelword_masked}
-        save={async (p) => setConfig(await api.setCancelword(p))}
+        otherMasked={config?.codeword_masked}
+        onSave={async (p) => setConfig(await api.setCancelword(p))}
       />
+
+      <CodewordProtocolEditor />
 
       <Card>
         <CardSection className="gap-3">
@@ -581,3 +541,4 @@ export function SetupFormScreen({
     </Screen>
   );
 }
+

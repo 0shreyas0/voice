@@ -289,6 +289,8 @@ export const api = {
 
   listContacts: () => request<Contact[]>('GET', '/api/contacts'),
   addContact: (body: NewContact) => request<Contact>('POST', '/api/contacts', { body }),
+  updateContact: (contactId: string, body: { name?: string; role?: ContactRole; priority_order?: number }) =>
+    request<Contact>('PATCH', `/api/contacts/${id(contactId)}`, { body }),
   deleteContact: (contactId: string) => request<void>('DELETE', `/api/contacts/${id(contactId)}`),
   sendContactOtp: (contactId: string) =>
     request<{ otp_sent: boolean; debug_otp?: string | null }>('POST', `/api/contacts/${id(contactId)}/send-otp`),

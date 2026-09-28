@@ -5,6 +5,7 @@ import uuid
 import pytest
 
 from tests.detection.conftest import unique_phone
+from user_backend import repo
 from user_backend.routes.dispatch import TEST_ALERT_TEMPLATE
 
 
@@ -91,6 +92,7 @@ def test_dispatch_requires_internal_key(client, make_user):
 def test_dispatch_records_row(client, make_user, internal_headers):
     user = make_user()
     contact = add_contact(client, user)
+    repo.verify_contact(user["id"], contact["id"])
     alert_id = record_alert(client, user)
     r = client.post(f"/api/alerts/{alert_id}/dispatch", headers=internal_headers, json=dispatch_body(contact["id"]))
     assert r.status_code == 201, r.text
@@ -101,6 +103,15 @@ def test_dispatch_records_row(client, make_user, internal_headers):
     assert row["id"] == body["dispatch_id"] and row["contact_id"] == contact["id"]
     assert row["message_sent"] == "Asha may need help. Location: x"
     assert row["used_fallback_template"] is False and row["sent_via"] == "sms"
+
+
+def test_dispatch_requires_verified_contact(client, make_user, internal_headers):
+    user = make_user()
+    contact = add_contact(client, user)
+    alert_id = record_alert(client, user)
+    r = client.post(f"/api/alerts/{alert_id}/dispatch", headers=internal_headers, json=dispatch_body(contact["id"]))
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == "contact must be verified before emergency dispatch"
 
 
 def test_dispatch_contact_of_other_user_is_404(client, make_user, internal_headers):
@@ -140,6 +151,7 @@ def test_dispatch_validation(client, make_user, internal_headers, overrides):
 def test_test_alert_uses_hard_coded_template(client, make_user, detection_env):
     user = make_user(name="Asha")
     contact = add_contact(client, user)
+    repo.verify_contact(user["id"], contact["id"])
     r = client.post("/api/test-alert", headers=user["headers"], json={"contact_id": contact["id"]})
     assert r.status_code == 201, r.text
     body = r.json()

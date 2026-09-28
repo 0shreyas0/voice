@@ -34,7 +34,7 @@ export function CheckInCard({
         <Row className="justify-between">
           <Text variant="eyebrow">Check-in</Text>
           {remaining !== null ? (
-            <Text variant="monoStrong" className="text-lg">
+            <Text variant="timer" className="text-ink">
               {mmss(remaining)}
             </Text>
           ) : null}

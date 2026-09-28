@@ -61,7 +61,10 @@ def dispatch(alert_id: UUID, body: DispatchIn):
         raise HTTPException(status_code=404, detail="contact not found")
     if alert["resolution"] == "cancelled":
         raise HTTPException(status_code=409, detail="alert cancelled")
-    return alert_trigger.dispatch_to_contact(alert, contact, body.message, body.used_fallback_template)
+    try:
+        return alert_trigger.dispatch_to_contact(alert, contact, body.message, body.used_fallback_template)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @router.post("/api/test-alert", status_code=201)
@@ -71,6 +74,9 @@ def send_test_alert(body: SendTestAlertIn, user: CurrentUser = Depends(get_curre
         raise HTTPException(status_code=404, detail="contact not found")
     alert = repo.create_alert_event(user.id, is_test=True)  # never published to the queue
     message = TEST_ALERT_TEMPLATE.format(user_name=user.name)
-    result = alert_trigger.dispatch_to_contact(alert, contact, message, used_fallback_template=False)
+    try:
+        result = alert_trigger.dispatch_to_contact(alert, contact, message, used_fallback_template=False)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     return {"alert_event_id": alert["id"], "dispatch_id": result["dispatch_id"], "message_sent": message,
             "delivery_status": result["delivery_status"]}

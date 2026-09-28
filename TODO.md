@@ -14,6 +14,14 @@
 
 ---
 
+## Current Active Work (2026-09-28)
+
+- [x] **ACTIVE.1** — Reorganize the user dashboard navigation to Home, Alerts, Contacts, and History; keep Safe Places only on the Home screen.
+- [x] **ACTIVE.2** — Add the safety phrase panel & editor inside the Alerts view alongside detection sensitivity, and create dedicated History view with incident and call conversation logs.
+- [x] **ACTIVE.3** — Maintain mobile-first continuous audio/call distress monitoring architecture and align product flows with real platform capabilities.
+
+---
+
 ## Phase A — Foundations
 
 > **Gate:** No application code until all A.x items are checked.

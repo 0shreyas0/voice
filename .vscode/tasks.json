@@ -104,7 +104,7 @@
     {
       "label": "Mobile App (:8081)",
       "type": "shell",
-      "command": "if [ ! -d node_modules ]; then npm install; fi; npx expo start --web",
+      "command": "if [ ! -d node_modules ]; then npm install; fi; npx expo start",
       "options": {
         "cwd": "${workspaceFolder}/frontend/mobile"
       },

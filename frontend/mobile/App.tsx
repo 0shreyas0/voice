@@ -1,5 +1,5 @@
 import './src/global.css';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -8,6 +8,7 @@ import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
+import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
 import { HeroUINativeProvider, type HeroUINativeConfig } from 'heroui-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -20,6 +21,9 @@ import { SetupFormScreen } from './src/screens/SetupFormScreen';
 
 import { clearStoredSession, loadStoredSession, saveStoredSession } from './src/storage';
 import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
+import { AlertHistoryScreen } from './src/screens/AlertHistoryScreen';
+import { ContactsScreen } from './src/screens/ContactsScreen';
+import { TabShell, type AppTab } from './src/TabShell';
 
 // Hold the splash until DM Sans / DM Mono are ready, auth session is restored, and theme is loaded.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -29,8 +33,7 @@ const HERO_CONFIG: HeroUINativeConfig = { devInfo: { stylingPrinciples: false },
 type Route =
   | { name: 'intro' }
   | { name: 'auth'; mode: AuthMode }
-  | { name: 'form'; notice?: string }
-  | { name: 'session' };
+  | { name: 'app' };
 
 function AppContent({
   fontsLoaded,
@@ -45,6 +48,7 @@ function AppContent({
   const tokenRef = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [route, setRoute] = useState<Route>({ name: 'intro' });
+  const [activeTab, setActiveTab] = useState<AppTab>('guard');
   const [authRestored, setAuthRestored] = useState(false);
 
   const api = useMemo(
@@ -71,13 +75,7 @@ function AppContent({
         if (saved) {
           tokenRef.current = saved.token;
           setUser(saved.user);
-          try {
-            const [config, contacts] = await Promise.all([api.getConfig(), api.listContacts()]);
-            const ready = config.codeword_set && config.cancelword_set && contacts.length > 0;
-            if (!cancelled) setRoute(ready ? { name: 'session' } : { name: 'form' });
-          } catch {
-            if (!cancelled) setRoute({ name: 'session' });
-          }
+          if (!cancelled) setRoute({ name: 'app' });
         }
       })
       .finally(() => {
@@ -92,13 +90,8 @@ function AppContent({
     tokenRef.current = res.access_token;
     setUser(res.user);
     await saveStoredSession({ token: res.access_token, user: res.user });
-    try {
-      const [config, contacts] = await Promise.all([api.getConfig(), api.listContacts()]);
-      const ready = config.codeword_set && config.cancelword_set && contacts.length > 0;
-      setRoute(ready ? { name: 'session' } : { name: 'form' });
-    } catch {
-      setRoute({ name: 'form' });
-    }
+    setRoute({ name: 'app' });
+    setActiveTab('guard');
   }
 
   async function signOut() {
@@ -133,10 +126,45 @@ function AppContent({
         onBack={() => setRoute({ name: 'intro' })}
       />
     );
-  } else if (route.name === 'form') {
-    screen = <SetupFormScreen api={api} notice={route.notice} onDone={() => setRoute({ name: 'session' })} />;
+  } else if (route.name === 'app' && user) {
+    let tabContent: React.ReactNode;
+    if (activeTab === 'guard') {
+      tabContent = (
+        <SessionScreen
+          api={api}
+          user={user}
+          onEditSetup={() => setActiveTab('setup')}
+          onSignOut={signOut}
+        />
+      );
+    } else if (activeTab === 'circle') {
+      tabContent = <ContactsScreen api={api} />;
+    } else if (activeTab === 'history') {
+      tabContent = <AlertHistoryScreen api={api} />;
+    } else {
+      // setup tab
+      tabContent = (
+        <SetupFormScreen
+          api={api}
+          onDone={() => setActiveTab('guard')}
+        />
+      );
+    }
+    screen = (
+      <TabShell active={activeTab} onTabChange={setActiveTab}>
+        {tabContent}
+      </TabShell>
+    );
   } else {
-    screen = <SessionScreen api={api} user={user} onEditSetup={() => setRoute({ name: 'form' })} onSignOut={signOut} />;
+    // legacy fallback (should not reach)
+    screen = (
+      <SessionScreen
+        api={api}
+        user={user!}
+        onEditSetup={() => setActiveTab('setup')}
+        onSignOut={signOut}
+      />
+    );
   }
 
   return (
@@ -153,6 +181,7 @@ export default function App() {
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
+    BebasNeue_400Regular,
   });
 
   const [themeRestored, setThemeRestored] = useState(false);

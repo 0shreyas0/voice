@@ -36,10 +36,6 @@ export default function StatusHeader() {
   return (
     <div role="status" aria-live="polite" className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <Chip tone={isActive ? 'accent' : 'neutral'} icon={<StatusDot tone={isActive ? 'live' : 'off'} pulse={isActive} />}>
-          {isActive ? 'Walk Protection Active' : 'Protection Standby'}
-        </Chip>
-
         {isActive && status.protection_started_at && (
           <span className="text-small text-ink-2">
             started <Mono>{formatTime(status.protection_started_at)}</Mono>

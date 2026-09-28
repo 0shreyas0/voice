@@ -128,6 +128,29 @@ def verify_contact(user_id, contact_id) -> dict | None:
         ).fetchone()
 
 
+def update_contact(user_id, contact_id, *, name: str | None = None, role: str | None = None, priority_order: int | None = None) -> dict | None:
+    """Partial-update a contact's mutable fields. Returns None if missing or not owned by user."""
+    if name is None and role is None and priority_order is None:
+        return get_contact(user_id, contact_id)
+    parts = []
+    values: list = []
+    if name is not None:
+        parts.append("name = %s")
+        values.append(name)
+    if role is not None:
+        parts.append("role = %s")
+        values.append(role)
+    if priority_order is not None:
+        parts.append("priority_order = %s")
+        values.append(priority_order)
+    values.extend([contact_id, user_id])
+    with get_conn() as conn:
+        return conn.execute(
+            f"UPDATE trusted_contacts SET {', '.join(parts)} WHERE id = %s AND user_id = %s RETURNING {CONTACT_COLUMNS}",
+            tuple(values),
+        ).fetchone()
+
+
 def delete_contact(user_id, contact_id) -> bool:
     """False if missing or owned by someone else. Dispatch rows keep history (contact_id → NULL)."""
     with get_conn() as conn:
