@@ -158,3 +158,15 @@ CANCEL_WINDOW_SECONDS=5 LIAISON_ENABLED=false REVIEW_ENABLED=false .venv/Scripts
 # frontend/mobile
 SMOKE_API_URL=http://127.0.0.1:8050 npm run smoke
 ```
+
+## Beacon Link Android build
+
+Beacon Link (offline Bluetooth SOS relay) uses the local Kotlin module in `modules/beacon-link`, so it does not run in Expo Go or on the web. Build an APK with EAS:
+
+1. Create a free Expo account, then in this folder run `npx eas-cli login` and `npx eas-cli init` (once, links the project).
+2. Set your laptop's LAN IP in `eas.json` (`EXPO_PUBLIC_API_URL`). Find it with `ipconfig` (the Wi-Fi IPv4 address). The phone and laptop must be on the same Wi-Fi.
+3. `npx eas-cli build -p android --profile preview` and install the APK from the build link on the phone.
+4. Run the backend so the phone can reach it: `uvicorn user_backend.main:app --host 0.0.0.0 --port 8000` from the repo root, and allow Python through the Windows firewall for private networks.
+5. Open the app once with internet and sign in. This registers the phone's Beacon Link key and caches the server key, which an offline SOS needs.
+
+The one-phone test with a laptop as the online relay is in `docs/beacon-link-device-test.md`.

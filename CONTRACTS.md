@@ -158,6 +158,8 @@ Relay `reason` values: `ok`, `malformed` (also: missing, empty, non-string or ov
 
 Relay flow: decrypt, `check_beacon_packet`, insert `beacon_deliveries` (unique `msg_id`: the single winner of concurrent uploads), rate limit the winner only (limited → row deleted), then under a per-`(user, aid)` lock (striped in-process locks) find or start the alert; if starting fails the row is deleted so a later upload can retry. For a new SOS: `fuse(beacon_signals(payload))` with `confidence_breakdown.source = "beacon_link"` and `confidence_breakdown.beacon = {hop_count, relay_path, packet_created_at, received_at, battery}` → `handle_trigger(..., is_test=payload.test)` → `resolve(..., "confirmed", "beacon_link")` (dispatch now). Relay coordinates are stored rounded to 2 decimals.
 
+On the air (Phase 4): envelope = `packet_len (uint16 BE) | packet | count (uint8) | count x 12-byte trail entries` (`relay_id 4 | seen_at uint32 | lat*100 int16 | lng*100 int16`, `0x7FFF` unknown). BLE service `5e1e0000-5157-4c2b-9c1a-6b3e6e0a51a1`, packet characteristic `5e1e0001-...`; advertising carries the service UUID plus a 4-byte packet hash (`00000000` = presence). Phones relay unless seen, `hop_count >= ttl`, older than 1800 s, or over 6 relays a minute; the uploader appends itself to `relay_path`.
+
 Packet (big-endian): `version (1) | type (1: 1 sos, 2 cancel) | msg_id (16) | created_at (4, unix s) | ttl (1) | hop_count (1) | sealed box`. Sealed box (libsodium `crypto_box_seal`) to the backend key holds compact JSON `{v, t, mid, ca, dev, uid, aid, r?, lat, lng, acc, fix, bat, test}` followed by a 64-byte Ed25519 signature over that JSON. Max packet 512 bytes. Cross-language vectors: `fixtures/beacon_vectors.json` (test keys only).
 
 ---

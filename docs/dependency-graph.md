@@ -40,229 +40,244 @@ Before changing a node: `python scripts/dep_graph.py --impact <id or path>`.
 | 28 | `agents/review_agent.py` |
 | 29 | `agents/server.py` |
 | 30 | `agents/shared_tool_loop.py` |
-| 31 | `fixtures/beacon_vectors.json` |
-| 32 | `fixtures/fusion_engine_cases.json` |
-| 33 | `fixtures/routing_engine_cases.json` |
-| 34 | `frontend/mobile/src/TabShell.tsx` |
-| 35 | `frontend/mobile/src/api/client.ts` |
-| 36 | `frontend/mobile/src/api/notifyCircle.ts` |
-| 37 | `frontend/mobile/src/audio/useMicSource.ts` |
-| 38 | `frontend/mobile/src/audio/useMicSource.web.ts` |
-| 39 | `frontend/mobile/src/audio/voskRecognizer.ts` |
-| 40 | `frontend/mobile/src/audio/yinPitch.ts` |
-| 41 | `frontend/mobile/src/beacon/beaconSim.ts` |
-| 42 | `frontend/mobile/src/beacon/crypto.ts` |
-| 43 | `frontend/mobile/src/beacon/packet.ts` |
-| 44 | `frontend/mobile/src/beacon/testVectors.ts` |
-| 45 | `frontend/mobile/src/components/domain/AmbientWave.tsx` |
-| 46 | `frontend/mobile/src/components/domain/CheckInCard.tsx` |
-| 47 | `frontend/mobile/src/components/domain/CodewordDetectionCard.tsx` |
-| 48 | `frontend/mobile/src/components/domain/CodewordProtocolEditor.tsx` |
-| 49 | `frontend/mobile/src/components/domain/ConfidenceBreakdownCard.tsx` |
-| 50 | `frontend/mobile/src/components/domain/ContactPills.tsx` |
-| 51 | `frontend/mobile/src/components/domain/DistressProtocolModal.tsx` |
-| 52 | `frontend/mobile/src/components/domain/GuardStatusChip.tsx` |
-| 53 | `frontend/mobile/src/components/domain/HoldToNotify.tsx` |
-| 54 | `frontend/mobile/src/components/domain/VoicePhraseEnrollmentCard.tsx` |
-| 55 | `frontend/mobile/src/components/domain/index.ts` |
-| 56 | `frontend/mobile/src/components/domain/types.ts` |
-| 57 | `frontend/mobile/src/components/ui/Box.tsx` |
-| 58 | `frontend/mobile/src/components/ui/Button.tsx` |
-| 59 | `frontend/mobile/src/components/ui/Chip.tsx` |
-| 60 | `frontend/mobile/src/components/ui/Disclosure.tsx` |
-| 61 | `frontend/mobile/src/components/ui/Field.tsx` |
-| 62 | `frontend/mobile/src/components/ui/Icon.tsx` |
-| 63 | `frontend/mobile/src/components/ui/IconButton.tsx` |
-| 64 | `frontend/mobile/src/components/ui/Note.tsx` |
-| 65 | `frontend/mobile/src/components/ui/RouteMotif.tsx` |
-| 66 | `frontend/mobile/src/components/ui/Segmented.tsx` |
-| 67 | `frontend/mobile/src/components/ui/Select.tsx` |
-| 68 | `frontend/mobile/src/components/ui/Select.web.tsx` |
-| 69 | `frontend/mobile/src/components/ui/Text.tsx` |
-| 70 | `frontend/mobile/src/components/ui/ThemeToggle.tsx` |
-| 71 | `frontend/mobile/src/components/ui/cn.ts` |
-| 72 | `frontend/mobile/src/components/ui/haptics.ts` |
-| 73 | `frontend/mobile/src/components/ui/icons.ts` |
-| 74 | `frontend/mobile/src/components/ui/index.ts` |
-| 75 | `frontend/mobile/src/components/ui/textVariants.ts` |
-| 76 | `frontend/mobile/src/components/ui/tokens.ts` |
-| 77 | `frontend/mobile/src/config.ts` |
-| 78 | `frontend/mobile/src/context/ThemeContext.tsx` |
-| 79 | `frontend/mobile/src/detection/ambientFloor.ts` |
-| 80 | `frontend/mobile/src/detection/calibrationStore.native.ts` |
-| 81 | `frontend/mobile/src/detection/calibrationStore.ts` |
-| 82 | `frontend/mobile/src/detection/fixtureSource.ts` |
-| 83 | `frontend/mobile/src/detection/fixtures/index.ts` |
-| 84 | `frontend/mobile/src/detection/loop.ts` |
-| 85 | `frontend/mobile/src/detection/phraseMatch.ts` |
-| 86 | `frontend/mobile/src/location.ts` |
-| 87 | `frontend/mobile/src/notifications.ts` |
-| 88 | `frontend/mobile/src/plugins/safe_havens/SafeHavenMap.tsx` |
-| 89 | `frontend/mobile/src/plugins/safe_havens/SafeHavenMap.web.tsx` |
-| 90 | `frontend/mobile/src/plugins/safe_havens/SafeHavenModule.tsx` |
-| 91 | `frontend/mobile/src/plugins/safe_havens/config.ts` |
-| 92 | `frontend/mobile/src/plugins/safe_havens/glyphs.ts` |
-| 93 | `frontend/mobile/src/plugins/safe_havens/index.ts` |
-| 94 | `frontend/mobile/src/plugins/safe_havens/mapPage.ts` |
-| 95 | `frontend/mobile/src/plugins/safe_havens/osmProvider.ts` |
-| 96 | `frontend/mobile/src/plugins/safe_havens/service.ts` |
-| 97 | `frontend/mobile/src/plugins/safe_havens/types.ts` |
-| 98 | `frontend/mobile/src/screens/AlertHistoryScreen.tsx` |
-| 99 | `frontend/mobile/src/screens/AuthScreen.tsx` |
-| 100 | `frontend/mobile/src/screens/CodewordScreen.tsx` |
-| 101 | `frontend/mobile/src/screens/ContactsScreen.tsx` |
-| 102 | `frontend/mobile/src/screens/IntroScreen.tsx` |
-| 103 | `frontend/mobile/src/screens/OnboardingChatScreen.tsx` |
-| 104 | `frontend/mobile/src/screens/SessionScreen.tsx` |
-| 105 | `frontend/mobile/src/screens/SetupFormScreen.tsx` |
-| 106 | `frontend/mobile/src/services/whatsappDispatch.ts` |
-| 107 | `frontend/mobile/src/storage.ts` |
-| 108 | `frontend/mobile/src/ui.tsx` |
-| 109 | `frontend/mobile/src/useCurrentLocation.ts` |
-| 110 | `frontend/web-admin/src/api.ts` |
-| 111 | `frontend/web-admin/src/app/(dashboard)/alerts/[id]/page.tsx` |
-| 112 | `frontend/web-admin/src/app/(dashboard)/analytics/page.tsx` |
-| 113 | `frontend/web-admin/src/app/(dashboard)/audit/page.tsx` |
-| 114 | `frontend/web-admin/src/app/(dashboard)/health/page.tsx` |
-| 115 | `frontend/web-admin/src/app/(dashboard)/layout.tsx` |
-| 116 | `frontend/web-admin/src/app/(dashboard)/page.tsx` |
-| 117 | `frontend/web-admin/src/app/(dashboard)/routing-rules/page.tsx` |
-| 118 | `frontend/web-admin/src/app/layout.tsx` |
-| 119 | `frontend/web-admin/src/app/login/page.tsx` |
-| 120 | `frontend/web-admin/src/app/not-found.tsx` |
-| 121 | `frontend/web-admin/src/app/providers.tsx` |
-| 122 | `frontend/web-admin/src/auth.tsx` |
-| 123 | `frontend/web-admin/src/beacon/beaconSim.ts` |
-| 124 | `frontend/web-admin/src/components/domain/AlertTriageTable.tsx` |
-| 125 | `frontend/web-admin/src/components/domain/AppShell.tsx` |
-| 126 | `frontend/web-admin/src/components/domain/AuditTable.tsx` |
-| 127 | `frontend/web-admin/src/components/domain/AuditTimeline.tsx` |
-| 128 | `frontend/web-admin/src/components/domain/Badges.tsx` |
-| 129 | `frontend/web-admin/src/components/domain/BeaconChain.tsx` |
-| 130 | `frontend/web-admin/src/components/domain/DailyChart.tsx` |
-| 131 | `frontend/web-admin/src/components/domain/Health.tsx` |
-| 132 | `frontend/web-admin/src/components/domain/IncidentActions.tsx` |
-| 133 | `frontend/web-admin/src/components/domain/KpiTile.tsx` |
-| 134 | `frontend/web-admin/src/components/domain/RuleEditor.tsx` |
-| 135 | `frontend/web-admin/src/components/domain/RulesTable.tsx` |
-| 136 | `frontend/web-admin/src/components/domain/SensorBreakdown.tsx` |
-| 137 | `frontend/web-admin/src/components/ui/Button.tsx` |
-| 138 | `frontend/web-admin/src/components/ui/Chip.tsx` |
-| 139 | `frontend/web-admin/src/components/ui/ConfirmDialog.tsx` |
-| 140 | `frontend/web-admin/src/components/ui/Facts.tsx` |
-| 141 | `frontend/web-admin/src/components/ui/Field.tsx` |
-| 142 | `frontend/web-admin/src/components/ui/Link.tsx` |
-| 143 | `frontend/web-admin/src/components/ui/LiveDot.tsx` |
-| 144 | `frontend/web-admin/src/components/ui/Meter.tsx` |
-| 145 | `frontend/web-admin/src/components/ui/Notice.tsx` |
-| 146 | `frontend/web-admin/src/components/ui/Panel.tsx` |
-| 147 | `frontend/web-admin/src/components/ui/Segmented.tsx` |
-| 148 | `frontend/web-admin/src/components/ui/Table.tsx` |
-| 149 | `frontend/web-admin/src/components/ui/Text.tsx` |
-| 150 | `frontend/web-admin/src/components/ui/ThemeToggle.tsx` |
-| 151 | `frontend/web-admin/src/format.ts` |
-| 152 | `frontend/web-user/src/api.ts` |
-| 153 | `frontend/web-user/src/app/(dashboard)/alerts/[id]/page.tsx` |
-| 154 | `frontend/web-user/src/app/(dashboard)/alerts/page.tsx` |
-| 155 | `frontend/web-user/src/app/(dashboard)/beacon/RealDeliveries.tsx` |
-| 156 | `frontend/web-user/src/app/(dashboard)/beacon/page.tsx` |
-| 157 | `frontend/web-user/src/app/(dashboard)/contacts/page.tsx` |
-| 158 | `frontend/web-user/src/app/(dashboard)/history/page.tsx` |
-| 159 | `frontend/web-user/src/app/(dashboard)/layout.tsx` |
-| 160 | `frontend/web-user/src/app/(dashboard)/page.tsx` |
-| 161 | `frontend/web-user/src/app/(dashboard)/safe-places/page.tsx` |
-| 162 | `frontend/web-user/src/app/(dashboard)/settings/page.tsx` |
-| 163 | `frontend/web-user/src/app/(dashboard)/shell.tsx` |
-| 164 | `frontend/web-user/src/app/layout.tsx` |
-| 165 | `frontend/web-user/src/app/login/page.tsx` |
-| 166 | `frontend/web-user/src/app/not-found.tsx` |
-| 167 | `frontend/web-user/src/app/providers.tsx` |
-| 168 | `frontend/web-user/src/auth.tsx` |
-| 169 | `frontend/web-user/src/beacon/beaconSim.ts` |
-| 170 | `frontend/web-user/src/beacon/crypto.ts` |
-| 171 | `frontend/web-user/src/beacon/demo.ts` |
-| 172 | `frontend/web-user/src/beacon/packet.ts` |
-| 173 | `frontend/web-user/src/components/beacon/BeaconChain.tsx` |
-| 174 | `frontend/web-user/src/components/beacon/BeaconTimeline.tsx` |
-| 175 | `frontend/web-user/src/components/beacon/StationScene.tsx` |
-| 176 | `frontend/web-user/src/components/beacon/useSimClock.ts` |
-| 177 | `frontend/web-user/src/components/domain/AlertChips.tsx` |
-| 178 | `frontend/web-user/src/components/domain/AlertRow.tsx` |
-| 179 | `frontend/web-user/src/components/domain/BrandMark.tsx` |
-| 180 | `frontend/web-user/src/components/domain/ConfidenceChart.tsx` |
-| 181 | `frontend/web-user/src/components/domain/ContactTierBadge.tsx` |
-| 182 | `frontend/web-user/src/components/domain/DesktopSessionHub.tsx` |
-| 183 | `frontend/web-user/src/components/domain/DispatchLog.tsx` |
-| 184 | `frontend/web-user/src/components/domain/ProtectionStatus.tsx` |
-| 185 | `frontend/web-user/src/components/domain/ProtectionSummary.tsx` |
-| 186 | `frontend/web-user/src/components/domain/StatusHeader.tsx` |
-| 187 | `frontend/web-user/src/components/ui/button.tsx` |
-| 188 | `frontend/web-user/src/components/ui/card.tsx` |
-| 189 | `frontend/web-user/src/components/ui/chip.tsx` |
-| 190 | `frontend/web-user/src/components/ui/cx.ts` |
-| 191 | `frontend/web-user/src/components/ui/input.tsx` |
-| 192 | `frontend/web-user/src/components/ui/link.tsx` |
-| 193 | `frontend/web-user/src/components/ui/loading.tsx` |
-| 194 | `frontend/web-user/src/components/ui/modal.tsx` |
-| 195 | `frontend/web-user/src/components/ui/notice.tsx` |
-| 196 | `frontend/web-user/src/components/ui/page-header.tsx` |
-| 197 | `frontend/web-user/src/components/ui/radio.tsx` |
-| 198 | `frontend/web-user/src/components/ui/select.tsx` |
-| 199 | `frontend/web-user/src/components/ui/status-dot.tsx` |
-| 200 | `frontend/web-user/src/components/ui/table.tsx` |
-| 201 | `frontend/web-user/src/components/ui/tabs.tsx` |
-| 202 | `frontend/web-user/src/components/ui/text.tsx` |
-| 203 | `frontend/web-user/src/components/ui/theme-toggle.tsx` |
-| 204 | `frontend/web-user/src/format.ts` |
-| 205 | `frontend/web-user/src/hooks/useCurrentLocation.ts` |
-| 206 | `frontend/web-user/src/plugins/safe_havens/SafeHavenMap.tsx` |
-| 207 | `frontend/web-user/src/plugins/safe_havens/SafeHavenModule.tsx` |
-| 208 | `frontend/web-user/src/plugins/safe_havens/config.ts` |
-| 209 | `frontend/web-user/src/plugins/safe_havens/glyphs.tsx` |
-| 210 | `frontend/web-user/src/plugins/safe_havens/index.ts` |
-| 211 | `frontend/web-user/src/plugins/safe_havens/osmProvider.ts` |
-| 212 | `frontend/web-user/src/plugins/safe_havens/service.ts` |
-| 213 | `frontend/web-user/src/plugins/safe_havens/types.ts` |
-| 214 | `mcp_server/__init__.py` |
-| 215 | `mcp_server/backend_client.py` |
-| 216 | `mcp_server/mcp_server.py` |
-| 217 | `scripts/checkpoint_phase_b.py` |
-| 218 | `scripts/checkpoint_phase_c.py` |
-| 219 | `scripts/checkpoint_phase_f.py` |
-| 220 | `scripts/dep_graph.py` |
-| 221 | `scripts/e2e_full_flow.py` |
-| 222 | `scripts/gen_beacon_key.py` |
-| 223 | `scripts/sync_docs.py` |
-| 224 | `scripts/throwaway_consumer.py` |
-| 225 | `scripts/verify_stores.py` |
-| 226 | `user_backend/__init__.py` |
-| 227 | `user_backend/auth.py` |
-| 228 | `user_backend/config.py` |
-| 229 | `user_backend/db/__init__.py` |
-| 230 | `user_backend/db/database.py` |
-| 231 | `user_backend/db/seed.py` |
-| 232 | `user_backend/main.py` |
-| 233 | `user_backend/repo.py` |
-| 234 | `user_backend/routes/__init__.py` |
-| 235 | `user_backend/routes/alerts.py` |
-| 236 | `user_backend/routes/auth.py` |
-| 237 | `user_backend/routes/beacon.py` |
-| 238 | `user_backend/routes/config.py` |
-| 239 | `user_backend/routes/contacts.py` |
-| 240 | `user_backend/routes/detection.py` |
-| 241 | `user_backend/routes/dispatch.py` |
-| 242 | `user_backend/routes/internal.py` |
-| 243 | `user_backend/routes/status.py` |
-| 244 | `user_backend/services/__init__.py` |
-| 245 | `user_backend/services/alert_queue_producer.py` |
-| 246 | `user_backend/services/alert_trigger.py` |
-| 247 | `user_backend/services/audio_features.py` |
-| 248 | `user_backend/services/beacon.py` |
-| 249 | `user_backend/services/calibration.py` |
-| 250 | `user_backend/services/collision_check.py` |
-| 251 | `user_backend/services/fusion_engine.py` |
-| 252 | `user_backend/services/phrase_match.py` |
-| 253 | `user_backend/services/sms_dispatch.py` |
+| 31 | `fixtures/beacon_envelope_vectors.json` |
+| 32 | `fixtures/beacon_vectors.json` |
+| 33 | `fixtures/fusion_engine_cases.json` |
+| 34 | `fixtures/routing_engine_cases.json` |
+| 35 | `frontend/mobile/src/TabShell.tsx` |
+| 36 | `frontend/mobile/src/api/client.ts` |
+| 37 | `frontend/mobile/src/api/notifyCircle.ts` |
+| 38 | `frontend/mobile/src/audio/useMicSource.ts` |
+| 39 | `frontend/mobile/src/audio/useMicSource.web.ts` |
+| 40 | `frontend/mobile/src/audio/voskRecognizer.ts` |
+| 41 | `frontend/mobile/src/audio/yinPitch.ts` |
+| 42 | `frontend/mobile/src/beacon/beaconLink.ts` |
+| 43 | `frontend/mobile/src/beacon/beaconSim.ts` |
+| 44 | `frontend/mobile/src/beacon/crypto.ts` |
+| 45 | `frontend/mobile/src/beacon/envelope.ts` |
+| 46 | `frontend/mobile/src/beacon/keyStore.native.ts` |
+| 47 | `frontend/mobile/src/beacon/keyStore.ts` |
+| 48 | `frontend/mobile/src/beacon/nativeBeacon.native.ts` |
+| 49 | `frontend/mobile/src/beacon/nativeBeacon.ts` |
+| 50 | `frontend/mobile/src/beacon/packet.ts` |
+| 51 | `frontend/mobile/src/beacon/permissions.native.ts` |
+| 52 | `frontend/mobile/src/beacon/permissions.ts` |
+| 53 | `frontend/mobile/src/beacon/prng.native.ts` |
+| 54 | `frontend/mobile/src/beacon/prng.ts` |
+| 55 | `frontend/mobile/src/beacon/relay.ts` |
+| 56 | `frontend/mobile/src/beacon/runtime.ts` |
+| 57 | `frontend/mobile/src/beacon/testVectors.ts` |
+| 58 | `frontend/mobile/src/components/domain/AmbientWave.tsx` |
+| 59 | `frontend/mobile/src/components/domain/BeaconRelayCard.tsx` |
+| 60 | `frontend/mobile/src/components/domain/CheckInCard.tsx` |
+| 61 | `frontend/mobile/src/components/domain/CodewordDetectionCard.tsx` |
+| 62 | `frontend/mobile/src/components/domain/CodewordProtocolEditor.tsx` |
+| 63 | `frontend/mobile/src/components/domain/ConfidenceBreakdownCard.tsx` |
+| 64 | `frontend/mobile/src/components/domain/ContactPills.tsx` |
+| 65 | `frontend/mobile/src/components/domain/DistressProtocolModal.tsx` |
+| 66 | `frontend/mobile/src/components/domain/GuardStatusChip.tsx` |
+| 67 | `frontend/mobile/src/components/domain/HoldToNotify.tsx` |
+| 68 | `frontend/mobile/src/components/domain/VoicePhraseEnrollmentCard.tsx` |
+| 69 | `frontend/mobile/src/components/domain/index.ts` |
+| 70 | `frontend/mobile/src/components/domain/types.ts` |
+| 71 | `frontend/mobile/src/components/ui/Box.tsx` |
+| 72 | `frontend/mobile/src/components/ui/Button.tsx` |
+| 73 | `frontend/mobile/src/components/ui/Chip.tsx` |
+| 74 | `frontend/mobile/src/components/ui/Disclosure.tsx` |
+| 75 | `frontend/mobile/src/components/ui/Field.tsx` |
+| 76 | `frontend/mobile/src/components/ui/Icon.tsx` |
+| 77 | `frontend/mobile/src/components/ui/IconButton.tsx` |
+| 78 | `frontend/mobile/src/components/ui/Note.tsx` |
+| 79 | `frontend/mobile/src/components/ui/RouteMotif.tsx` |
+| 80 | `frontend/mobile/src/components/ui/Segmented.tsx` |
+| 81 | `frontend/mobile/src/components/ui/Select.tsx` |
+| 82 | `frontend/mobile/src/components/ui/Select.web.tsx` |
+| 83 | `frontend/mobile/src/components/ui/Text.tsx` |
+| 84 | `frontend/mobile/src/components/ui/ThemeToggle.tsx` |
+| 85 | `frontend/mobile/src/components/ui/cn.ts` |
+| 86 | `frontend/mobile/src/components/ui/haptics.ts` |
+| 87 | `frontend/mobile/src/components/ui/icons.ts` |
+| 88 | `frontend/mobile/src/components/ui/index.ts` |
+| 89 | `frontend/mobile/src/components/ui/textVariants.ts` |
+| 90 | `frontend/mobile/src/components/ui/tokens.ts` |
+| 91 | `frontend/mobile/src/config.ts` |
+| 92 | `frontend/mobile/src/context/ThemeContext.tsx` |
+| 93 | `frontend/mobile/src/detection/ambientFloor.ts` |
+| 94 | `frontend/mobile/src/detection/calibrationStore.native.ts` |
+| 95 | `frontend/mobile/src/detection/calibrationStore.ts` |
+| 96 | `frontend/mobile/src/detection/fixtureSource.ts` |
+| 97 | `frontend/mobile/src/detection/fixtures/index.ts` |
+| 98 | `frontend/mobile/src/detection/loop.ts` |
+| 99 | `frontend/mobile/src/detection/phraseMatch.ts` |
+| 100 | `frontend/mobile/src/location.ts` |
+| 101 | `frontend/mobile/src/notifications.ts` |
+| 102 | `frontend/mobile/src/plugins/safe_havens/SafeHavenMap.tsx` |
+| 103 | `frontend/mobile/src/plugins/safe_havens/SafeHavenMap.web.tsx` |
+| 104 | `frontend/mobile/src/plugins/safe_havens/SafeHavenModule.tsx` |
+| 105 | `frontend/mobile/src/plugins/safe_havens/config.ts` |
+| 106 | `frontend/mobile/src/plugins/safe_havens/glyphs.ts` |
+| 107 | `frontend/mobile/src/plugins/safe_havens/index.ts` |
+| 108 | `frontend/mobile/src/plugins/safe_havens/mapPage.ts` |
+| 109 | `frontend/mobile/src/plugins/safe_havens/osmProvider.ts` |
+| 110 | `frontend/mobile/src/plugins/safe_havens/service.ts` |
+| 111 | `frontend/mobile/src/plugins/safe_havens/types.ts` |
+| 112 | `frontend/mobile/src/screens/AlertHistoryScreen.tsx` |
+| 113 | `frontend/mobile/src/screens/AuthScreen.tsx` |
+| 114 | `frontend/mobile/src/screens/CodewordScreen.tsx` |
+| 115 | `frontend/mobile/src/screens/ContactsScreen.tsx` |
+| 116 | `frontend/mobile/src/screens/IntroScreen.tsx` |
+| 117 | `frontend/mobile/src/screens/OnboardingChatScreen.tsx` |
+| 118 | `frontend/mobile/src/screens/SessionScreen.tsx` |
+| 119 | `frontend/mobile/src/screens/SetupFormScreen.tsx` |
+| 120 | `frontend/mobile/src/services/whatsappDispatch.ts` |
+| 121 | `frontend/mobile/src/storage.ts` |
+| 122 | `frontend/mobile/src/ui.tsx` |
+| 123 | `frontend/mobile/src/useCurrentLocation.ts` |
+| 124 | `frontend/web-admin/src/api.ts` |
+| 125 | `frontend/web-admin/src/app/(dashboard)/alerts/[id]/page.tsx` |
+| 126 | `frontend/web-admin/src/app/(dashboard)/analytics/page.tsx` |
+| 127 | `frontend/web-admin/src/app/(dashboard)/audit/page.tsx` |
+| 128 | `frontend/web-admin/src/app/(dashboard)/health/page.tsx` |
+| 129 | `frontend/web-admin/src/app/(dashboard)/layout.tsx` |
+| 130 | `frontend/web-admin/src/app/(dashboard)/page.tsx` |
+| 131 | `frontend/web-admin/src/app/(dashboard)/routing-rules/page.tsx` |
+| 132 | `frontend/web-admin/src/app/layout.tsx` |
+| 133 | `frontend/web-admin/src/app/login/page.tsx` |
+| 134 | `frontend/web-admin/src/app/not-found.tsx` |
+| 135 | `frontend/web-admin/src/app/providers.tsx` |
+| 136 | `frontend/web-admin/src/auth.tsx` |
+| 137 | `frontend/web-admin/src/beacon/beaconSim.ts` |
+| 138 | `frontend/web-admin/src/components/domain/AlertTriageTable.tsx` |
+| 139 | `frontend/web-admin/src/components/domain/AppShell.tsx` |
+| 140 | `frontend/web-admin/src/components/domain/AuditTable.tsx` |
+| 141 | `frontend/web-admin/src/components/domain/AuditTimeline.tsx` |
+| 142 | `frontend/web-admin/src/components/domain/Badges.tsx` |
+| 143 | `frontend/web-admin/src/components/domain/BeaconChain.tsx` |
+| 144 | `frontend/web-admin/src/components/domain/DailyChart.tsx` |
+| 145 | `frontend/web-admin/src/components/domain/Health.tsx` |
+| 146 | `frontend/web-admin/src/components/domain/IncidentActions.tsx` |
+| 147 | `frontend/web-admin/src/components/domain/KpiTile.tsx` |
+| 148 | `frontend/web-admin/src/components/domain/RuleEditor.tsx` |
+| 149 | `frontend/web-admin/src/components/domain/RulesTable.tsx` |
+| 150 | `frontend/web-admin/src/components/domain/SensorBreakdown.tsx` |
+| 151 | `frontend/web-admin/src/components/ui/Button.tsx` |
+| 152 | `frontend/web-admin/src/components/ui/Chip.tsx` |
+| 153 | `frontend/web-admin/src/components/ui/ConfirmDialog.tsx` |
+| 154 | `frontend/web-admin/src/components/ui/Facts.tsx` |
+| 155 | `frontend/web-admin/src/components/ui/Field.tsx` |
+| 156 | `frontend/web-admin/src/components/ui/Link.tsx` |
+| 157 | `frontend/web-admin/src/components/ui/LiveDot.tsx` |
+| 158 | `frontend/web-admin/src/components/ui/Meter.tsx` |
+| 159 | `frontend/web-admin/src/components/ui/Notice.tsx` |
+| 160 | `frontend/web-admin/src/components/ui/Panel.tsx` |
+| 161 | `frontend/web-admin/src/components/ui/Segmented.tsx` |
+| 162 | `frontend/web-admin/src/components/ui/Table.tsx` |
+| 163 | `frontend/web-admin/src/components/ui/Text.tsx` |
+| 164 | `frontend/web-admin/src/components/ui/ThemeToggle.tsx` |
+| 165 | `frontend/web-admin/src/format.ts` |
+| 166 | `frontend/web-user/src/api.ts` |
+| 167 | `frontend/web-user/src/app/(dashboard)/alerts/[id]/page.tsx` |
+| 168 | `frontend/web-user/src/app/(dashboard)/alerts/page.tsx` |
+| 169 | `frontend/web-user/src/app/(dashboard)/beacon/RealDeliveries.tsx` |
+| 170 | `frontend/web-user/src/app/(dashboard)/beacon/page.tsx` |
+| 171 | `frontend/web-user/src/app/(dashboard)/contacts/page.tsx` |
+| 172 | `frontend/web-user/src/app/(dashboard)/history/page.tsx` |
+| 173 | `frontend/web-user/src/app/(dashboard)/layout.tsx` |
+| 174 | `frontend/web-user/src/app/(dashboard)/page.tsx` |
+| 175 | `frontend/web-user/src/app/(dashboard)/safe-places/page.tsx` |
+| 176 | `frontend/web-user/src/app/(dashboard)/settings/page.tsx` |
+| 177 | `frontend/web-user/src/app/(dashboard)/shell.tsx` |
+| 178 | `frontend/web-user/src/app/layout.tsx` |
+| 179 | `frontend/web-user/src/app/login/page.tsx` |
+| 180 | `frontend/web-user/src/app/not-found.tsx` |
+| 181 | `frontend/web-user/src/app/providers.tsx` |
+| 182 | `frontend/web-user/src/auth.tsx` |
+| 183 | `frontend/web-user/src/beacon/beaconSim.ts` |
+| 184 | `frontend/web-user/src/beacon/crypto.ts` |
+| 185 | `frontend/web-user/src/beacon/demo.ts` |
+| 186 | `frontend/web-user/src/beacon/packet.ts` |
+| 187 | `frontend/web-user/src/components/beacon/BeaconChain.tsx` |
+| 188 | `frontend/web-user/src/components/beacon/BeaconTimeline.tsx` |
+| 189 | `frontend/web-user/src/components/beacon/StationScene.tsx` |
+| 190 | `frontend/web-user/src/components/beacon/useSimClock.ts` |
+| 191 | `frontend/web-user/src/components/domain/AlertChips.tsx` |
+| 192 | `frontend/web-user/src/components/domain/AlertRow.tsx` |
+| 193 | `frontend/web-user/src/components/domain/BrandMark.tsx` |
+| 194 | `frontend/web-user/src/components/domain/ConfidenceChart.tsx` |
+| 195 | `frontend/web-user/src/components/domain/ContactTierBadge.tsx` |
+| 196 | `frontend/web-user/src/components/domain/DesktopSessionHub.tsx` |
+| 197 | `frontend/web-user/src/components/domain/DispatchLog.tsx` |
+| 198 | `frontend/web-user/src/components/domain/ProtectionStatus.tsx` |
+| 199 | `frontend/web-user/src/components/domain/ProtectionSummary.tsx` |
+| 200 | `frontend/web-user/src/components/domain/StatusHeader.tsx` |
+| 201 | `frontend/web-user/src/components/ui/button.tsx` |
+| 202 | `frontend/web-user/src/components/ui/card.tsx` |
+| 203 | `frontend/web-user/src/components/ui/chip.tsx` |
+| 204 | `frontend/web-user/src/components/ui/cx.ts` |
+| 205 | `frontend/web-user/src/components/ui/input.tsx` |
+| 206 | `frontend/web-user/src/components/ui/link.tsx` |
+| 207 | `frontend/web-user/src/components/ui/loading.tsx` |
+| 208 | `frontend/web-user/src/components/ui/modal.tsx` |
+| 209 | `frontend/web-user/src/components/ui/notice.tsx` |
+| 210 | `frontend/web-user/src/components/ui/page-header.tsx` |
+| 211 | `frontend/web-user/src/components/ui/radio.tsx` |
+| 212 | `frontend/web-user/src/components/ui/select.tsx` |
+| 213 | `frontend/web-user/src/components/ui/status-dot.tsx` |
+| 214 | `frontend/web-user/src/components/ui/table.tsx` |
+| 215 | `frontend/web-user/src/components/ui/tabs.tsx` |
+| 216 | `frontend/web-user/src/components/ui/text.tsx` |
+| 217 | `frontend/web-user/src/components/ui/theme-toggle.tsx` |
+| 218 | `frontend/web-user/src/format.ts` |
+| 219 | `frontend/web-user/src/hooks/useCurrentLocation.ts` |
+| 220 | `frontend/web-user/src/plugins/safe_havens/SafeHavenMap.tsx` |
+| 221 | `frontend/web-user/src/plugins/safe_havens/SafeHavenModule.tsx` |
+| 222 | `frontend/web-user/src/plugins/safe_havens/config.ts` |
+| 223 | `frontend/web-user/src/plugins/safe_havens/glyphs.tsx` |
+| 224 | `frontend/web-user/src/plugins/safe_havens/index.ts` |
+| 225 | `frontend/web-user/src/plugins/safe_havens/osmProvider.ts` |
+| 226 | `frontend/web-user/src/plugins/safe_havens/service.ts` |
+| 227 | `frontend/web-user/src/plugins/safe_havens/types.ts` |
+| 228 | `mcp_server/__init__.py` |
+| 229 | `mcp_server/backend_client.py` |
+| 230 | `mcp_server/mcp_server.py` |
+| 231 | `scripts/beacon_laptop_relay.py` |
+| 232 | `scripts/checkpoint_phase_b.py` |
+| 233 | `scripts/checkpoint_phase_c.py` |
+| 234 | `scripts/checkpoint_phase_f.py` |
+| 235 | `scripts/dep_graph.py` |
+| 236 | `scripts/e2e_full_flow.py` |
+| 237 | `scripts/gen_beacon_key.py` |
+| 238 | `scripts/sync_docs.py` |
+| 239 | `scripts/throwaway_consumer.py` |
+| 240 | `scripts/verify_stores.py` |
+| 241 | `user_backend/__init__.py` |
+| 242 | `user_backend/auth.py` |
+| 243 | `user_backend/config.py` |
+| 244 | `user_backend/db/__init__.py` |
+| 245 | `user_backend/db/database.py` |
+| 246 | `user_backend/db/seed.py` |
+| 247 | `user_backend/main.py` |
+| 248 | `user_backend/repo.py` |
+| 249 | `user_backend/routes/__init__.py` |
+| 250 | `user_backend/routes/alerts.py` |
+| 251 | `user_backend/routes/auth.py` |
+| 252 | `user_backend/routes/beacon.py` |
+| 253 | `user_backend/routes/config.py` |
+| 254 | `user_backend/routes/contacts.py` |
+| 255 | `user_backend/routes/detection.py` |
+| 256 | `user_backend/routes/dispatch.py` |
+| 257 | `user_backend/routes/internal.py` |
+| 258 | `user_backend/routes/status.py` |
+| 259 | `user_backend/services/__init__.py` |
+| 260 | `user_backend/services/alert_queue_producer.py` |
+| 261 | `user_backend/services/alert_trigger.py` |
+| 262 | `user_backend/services/audio_features.py` |
+| 263 | `user_backend/services/beacon.py` |
+| 264 | `user_backend/services/calibration.py` |
+| 265 | `user_backend/services/collision_check.py` |
+| 266 | `user_backend/services/fusion_engine.py` |
+| 267 | `user_backend/services/phrase_match.py` |
+| 268 | `user_backend/services/sms_dispatch.py` |
 
 ## Edge list
 
@@ -309,8 +324,8 @@ Before changing a node: `python scripts/dep_graph.py --impact <id or path>`.
 17 4 I
 17 18 I
 17 20 I
-17 237 Q  confidence_breakdown.beacon and is_test demo alerts
-17 245 Q  stream fields, CONTRACTS section 5
+17 252 Q  confidence_breakdown.beacon and is_test demo alerts
+17 260 Q  stream fields, CONTRACTS section 5
 18 4 I
 18 20 I
 18 23 I
@@ -318,657 +333,682 @@ Before changing a node: `python scripts/dep_graph.py --impact <id or path>`.
 21 2 I
 22 2 I
 22 4 I
-25 228 I
-25 241 R  /api/alerts/{id}/dispatch
-25 242 R  /api/internal/*
+25 243 I
+25 256 R  /api/alerts/{id}/dispatch
+25 257 R  /api/internal/*
 26 25 I
 26 30 I
-26 228 I
-26 253 I
+26 243 I
+26 268 I
 27 25 I
 27 30 I
 28 25 I
 28 30 I
-28 228 I
+28 243 I
 29 25 I
 29 27 I
 29 30 I
-29 228 I
-30 228 I
-31 44 F  generated test vectors
-32 251 F  fixture cases encode fuse() behaviour
-33 23 F  fixture cases encode route() behaviour
-34 71 I
-34 73 I
-34 74 I
-34 76 I
-35 29 R  /agents/onboarding/chat
-35 235 R  /api/alerts
-35 236 R  /api/auth/*
-35 238 R  /api/config/*
-35 239 R  /api/contacts
-35 240 R  /api/detection/*
-35 241 R  /api/alerts/{id}/resolve, /api/test-alert
-35 243 R  /api/status
-36 35 I
-37 84 I
-38 39 I
-38 40 I
-38 84 I
-42 43 I
-43 248 P  wire layout and payload keys
-44 42 I
-44 43 I
-45 74 I
-46 73 I
-46 74 I
-47 48 I
-47 73 I
-47 74 I
-47 85 I
-48 73 I
-48 74 I
-49 73 I
-49 74 I
-50 35 I
-50 74 I
-51 35 I
-51 73 I
-51 74 I
-51 106 I
-51 109 I
-52 74 I
-53 74 I
-54 37 I
-54 73 I
-54 74 I
-54 85 I
+29 243 I
+30 243 I
+32 57 F  generated test vectors
+33 266 F  fixture cases encode fuse() behaviour
+34 23 F  fixture cases encode route() behaviour
+35 85 I
+35 87 I
+35 88 I
+35 90 I
+36 29 R  /agents/onboarding/chat
+36 250 R  /api/alerts
+36 251 R  /api/auth/*
+36 253 R  /api/config/*
+36 254 R  /api/contacts
+36 255 R  /api/detection/*
+36 256 R  /api/alerts/{id}/resolve, /api/test-alert
+36 258 R  /api/status
+37 36 I
+38 98 I
+39 40 I
+39 41 I
+39 98 I
+42 36 I
+42 44 I
+42 45 I
+42 50 I
+42 55 I
+44 50 I
+45 50 I
+46 42 I
+47 42 I
+48 42 I
+49 42 I
+50 263 P  wire layout and payload keys
+55 43 I
 55 45 I
-55 46 I
-55 47 I
-55 48 I
-55 49 I
 55 50 I
-55 51 I
-55 52 I
-55 53 I
-55 54 I
-55 56 I
-57 71 I
-57 72 I
-58 71 I
-58 72 I
-58 76 I
-59 71 I
-60 69 I
-60 72 I
-60 76 I
-61 71 I
-62 76 I
-63 62 I
-63 71 I
-63 72 I
-63 76 I
-64 69 I
-65 76 I
-66 69 I
-66 71 I
-66 72 I
-67 69 I
-67 71 I
-67 72 I
-67 76 I
-68 62 I
-68 67 I
-68 69 I
-68 71 I
-68 72 I
-68 73 I
-69 75 I
-70 76 I
-70 78 I
-74 57 I
-74 58 I
-74 59 I
-74 60 I
-74 61 I
-74 62 I
-74 63 I
-74 64 I
-74 65 I
-74 66 I
-74 67 I
-74 69 I
-74 70 I
-74 71 I
-74 72 I
-74 76 I
-78 107 I
-80 81 I
-82 84 I
-83 82 I
-84 35 I
-84 79 I
-84 85 I
-86 84 I
-88 94 I
-89 94 I
-90 74 I
-90 88 I
-90 91 I
-90 92 I
-90 94 I
-90 97 I
-91 95 I
-92 97 I
-93 90 I
-93 97 I
-94 92 I
-94 97 I
-95 96 I
-95 97 I
-96 97 I
-98 35 I
-98 55 I
-98 73 I
-98 74 I
-98 76 I
-99 35 I
-99 73 I
-99 74 I
-100 35 I
-100 37 I
-100 55 I
-100 73 I
-100 74 I
-100 85 I
-100 87 I
-100 106 I
-100 109 I
-101 35 I
-101 73 I
-101 74 I
-102 74 I
-103 35 I
+56 36 I
+56 42 I
+56 47 I
+56 49 I
+57 44 I
+57 45 I
+57 50 I
+58 88 I
+59 36 I
+59 52 I
+59 56 I
+59 88 I
+60 87 I
+60 88 I
+61 62 I
+61 87 I
+61 88 I
+61 99 I
+62 87 I
+62 88 I
+63 87 I
+63 88 I
+64 36 I
+64 88 I
+65 36 I
+65 87 I
+65 88 I
+65 120 I
+65 123 I
+66 88 I
+67 88 I
+68 38 I
+68 87 I
+68 88 I
+68 99 I
+69 58 I
+69 59 I
+69 60 I
+69 61 I
+69 62 I
+69 63 I
+69 64 I
+69 65 I
+69 66 I
+69 67 I
+69 68 I
+69 70 I
+71 85 I
+71 86 I
+72 85 I
+72 86 I
+72 90 I
+73 85 I
+74 83 I
+74 86 I
+74 90 I
+75 85 I
+76 90 I
+77 76 I
+77 85 I
+77 86 I
+77 90 I
+78 83 I
+79 90 I
+80 83 I
+80 85 I
+80 86 I
+81 83 I
+81 85 I
+81 86 I
+81 90 I
+82 76 I
+82 81 I
+82 83 I
+82 85 I
+82 86 I
+82 87 I
+83 89 I
+84 90 I
+84 92 I
+88 71 I
+88 72 I
+88 73 I
+88 74 I
+88 75 I
+88 76 I
+88 77 I
+88 78 I
+88 79 I
+88 80 I
+88 81 I
+88 83 I
+88 84 I
+88 85 I
+88 86 I
+88 90 I
+92 121 I
+94 95 I
+96 98 I
+97 96 I
+98 36 I
+98 93 I
+98 99 I
+100 98 I
+102 108 I
 103 108 I
-104 35 I
-104 36 I
-104 37 I
-104 55 I
-104 73 I
-104 74 I
-104 81 I
-104 84 I
-104 85 I
-104 86 I
-104 87 I
-104 93 I
+104 88 I
+104 102 I
+104 105 I
 104 106 I
-104 109 I
-105 35 I
-105 37 I
-105 55 I
-105 73 I
-105 74 I
-105 81 I
-107 35 I
-109 86 I
-110 9 R  /admin/alerts
-110 12 R  /admin/auth/*
-111 110 I
-111 122 I
-111 127 I
-111 128 I
-111 129 I
-111 132 I
-111 136 I
-111 140 I
-111 142 I
-111 145 I
-111 146 I
-111 149 I
-111 151 I
-112 110 I
-112 122 I
-112 130 I
-112 133 I
-112 137 I
-112 145 I
-112 146 I
-112 147 I
-112 148 I
-112 149 I
-112 151 I
-113 110 I
-113 122 I
-113 126 I
-113 137 I
-113 141 I
-113 145 I
-113 146 I
-113 149 I
-114 131 I
-114 149 I
-115 110 I
-115 122 I
-115 125 I
-115 131 I
-116 110 I
-116 124 I
-116 128 I
-116 133 I
-116 141 I
-116 143 I
-116 145 I
-116 146 I
-116 149 I
-117 110 I
+104 108 I
+104 111 I
+105 109 I
+106 111 I
+107 104 I
+107 111 I
+108 106 I
+108 111 I
+109 110 I
+109 111 I
+110 111 I
+112 36 I
+112 69 I
+112 87 I
+112 88 I
+112 90 I
+113 36 I
+113 87 I
+113 88 I
+114 36 I
+114 38 I
+114 69 I
+114 87 I
+114 88 I
+114 99 I
+114 101 I
+114 120 I
+114 123 I
+115 36 I
+115 87 I
+115 88 I
+116 88 I
+117 36 I
 117 122 I
-117 134 I
-117 135 I
-117 137 I
-117 139 I
-117 145 I
-117 146 I
-117 149 I
-118 121 I
-119 110 I
-119 122 I
-119 137 I
-119 141 I
-119 145 I
-119 146 I
-119 149 I
-119 150 I
-121 122 I
-122 110 I
-123 41 P  verbatim copy
-124 110 I
-124 128 I
-124 142 I
-124 148 I
-124 149 I
-124 151 I
-125 110 I
-125 128 I
-125 131 I
-125 137 I
+118 36 I
+118 37 I
+118 38 I
+118 52 I
+118 56 I
+118 69 I
+118 87 I
+118 88 I
+118 95 I
+118 98 I
+118 99 I
+118 100 I
+118 101 I
+118 107 I
+118 120 I
+118 123 I
+119 36 I
+119 38 I
+119 69 I
+119 87 I
+119 88 I
+119 95 I
+121 36 I
+123 100 I
+124 9 R  /admin/alerts
+124 12 R  /admin/auth/*
+125 124 I
+125 136 I
+125 141 I
+125 142 I
+125 143 I
+125 146 I
 125 150 I
-126 110 I
-126 138 I
-126 142 I
-126 148 I
-126 149 I
+125 154 I
+125 156 I
+125 159 I
+125 160 I
+125 163 I
+125 165 I
+126 124 I
+126 136 I
+126 144 I
+126 147 I
 126 151 I
-127 110 I
-127 128 I
-127 138 I
-127 149 I
+126 159 I
+126 160 I
+126 161 I
+126 162 I
+126 163 I
+126 165 I
+127 124 I
+127 136 I
+127 140 I
 127 151 I
-128 110 I
-128 138 I
-128 151 I
-129 123 I
-129 146 I
-130 110 I
-130 151 I
-131 110 I
-131 138 I
-131 142 I
-131 143 I
-131 145 I
-131 146 I
+127 155 I
+127 159 I
+127 160 I
+127 163 I
+128 145 I
+128 163 I
+129 124 I
+129 136 I
+129 139 I
+129 145 I
+130 124 I
+130 138 I
+130 142 I
+130 147 I
+130 155 I
+130 157 I
+130 159 I
+130 160 I
+130 163 I
+131 124 I
+131 136 I
+131 148 I
 131 149 I
 131 151 I
-132 110 I
-132 137 I
-132 139 I
-132 141 I
-132 145 I
-132 149 I
-132 151 I
-133 146 I
-134 110 I
-134 137 I
-134 141 I
-134 145 I
-134 151 I
-135 110 I
-135 137 I
-135 138 I
-135 148 I
-135 149 I
-135 151 I
-136 110 I
-136 138 I
-136 144 I
-136 149 I
-136 151 I
-139 137 I
+131 153 I
+131 159 I
+131 160 I
+131 163 I
+132 135 I
+133 124 I
+133 136 I
+133 151 I
+133 155 I
+133 159 I
+133 160 I
+133 163 I
+133 164 I
+135 136 I
+136 124 I
+137 43 P  verbatim copy
+138 124 I
+138 142 I
+138 156 I
+138 162 I
+138 163 I
+138 165 I
+139 124 I
+139 142 I
 139 145 I
-146 149 I
-150 137 I
-151 110 I
-152 235 R  /api/alerts
-152 236 R  /api/auth/*
-152 237 R  /api/beacon/*, /api/alerts/{id}/beacon
-152 238 R  /api/config/*
-152 239 R  /api/contacts
-152 243 R  /api/status
-153 152 I
-153 173 I
-153 177 I
-153 180 I
-153 183 I
-153 188 I
-153 192 I
-153 193 I
-153 195 I
-153 202 I
-153 204 I
-154 152 I
-154 177 I
-154 187 I
-154 188 I
-154 189 I
-154 193 I
-154 195 I
-154 196 I
-154 199 I
-154 202 I
-154 204 I
-155 152 I
-155 169 I
-155 174 I
-155 175 I
-155 176 I
-155 187 I
-155 188 I
-155 189 I
-155 190 I
-155 193 I
-155 195 I
-155 204 I
-156 152 I
-156 155 I
-156 168 I
-156 169 I
-156 171 I
-156 174 I
-156 175 I
-156 176 I
-156 187 I
-156 188 I
-156 189 I
-156 196 I
-156 201 I
-156 205 I
-157 152 I
-157 181 I
-157 187 I
-157 188 I
-157 189 I
-157 191 I
-157 193 I
-157 194 I
-157 195 I
-157 196 I
-157 197 I
-157 200 I
-157 202 I
-157 204 I
-158 152 I
-158 177 I
-158 187 I
-158 188 I
-158 189 I
-158 193 I
-158 195 I
-158 196 I
-158 199 I
-158 202 I
-158 204 I
-159 163 I
-160 152 I
-160 168 I
-160 178 I
-160 181 I
-160 182 I
-160 184 I
-160 187 I
-160 188 I
-160 189 I
-160 192 I
-160 193 I
-160 195 I
-160 196 I
-160 199 I
-160 202 I
-160 204 I
-160 205 I
-160 210 I
-161 188 I
-161 196 I
-161 205 I
-161 210 I
-162 152 I
-162 187 I
-162 188 I
-162 189 I
-162 191 I
-162 193 I
-162 195 I
-162 196 I
-162 197 I
-162 202 I
-163 152 I
-163 168 I
-163 179 I
-163 184 I
-163 186 I
-163 187 I
-163 190 I
-163 203 I
-164 167 I
-165 152 I
-165 168 I
-165 179 I
-165 187 I
-165 188 I
-165 191 I
-165 195 I
-165 201 I
-165 202 I
-165 203 I
-167 168 I
-168 152 I
-169 41 P  verbatim copy
-170 42 P  verbatim copy
-170 172 I
-171 152 I
-171 169 I
-171 170 I
-171 172 I
-172 43 P  verbatim copy
-173 169 I
-173 188 I
-174 169 I
-174 190 I
-175 169 I
-177 152 I
-177 189 I
-177 199 I
+139 151 I
+139 164 I
+140 124 I
+140 152 I
+140 156 I
+140 162 I
+140 163 I
+140 165 I
+141 124 I
+141 142 I
+141 152 I
+141 163 I
+141 165 I
+142 124 I
+142 152 I
+142 165 I
+143 137 I
+143 160 I
+144 124 I
+144 165 I
+145 124 I
+145 152 I
+145 156 I
+145 157 I
+145 159 I
+145 160 I
+145 163 I
+145 165 I
+146 124 I
+146 151 I
+146 153 I
+146 155 I
+146 159 I
+146 163 I
+146 165 I
+147 160 I
+148 124 I
+148 151 I
+148 155 I
+148 159 I
+148 165 I
+149 124 I
+149 151 I
+149 152 I
+149 162 I
+149 163 I
+149 165 I
+150 124 I
+150 152 I
+150 158 I
+150 163 I
+150 165 I
+153 151 I
+153 159 I
+160 163 I
+164 151 I
+165 124 I
+166 250 R  /api/alerts
+166 251 R  /api/auth/*
+166 252 R  /api/beacon/*, /api/alerts/{id}/beacon
+166 253 R  /api/config/*
+166 254 R  /api/contacts
+166 258 R  /api/status
+167 166 I
+167 187 I
+167 191 I
+167 194 I
+167 197 I
+167 202 I
+167 206 I
+167 207 I
+167 209 I
+167 216 I
+167 218 I
+168 166 I
+168 191 I
+168 201 I
+168 202 I
+168 203 I
+168 207 I
+168 209 I
+168 210 I
+168 213 I
+168 216 I
+168 218 I
+169 166 I
+169 183 I
+169 188 I
+169 189 I
+169 190 I
+169 201 I
+169 202 I
+169 203 I
+169 204 I
+169 207 I
+169 209 I
+169 218 I
+170 166 I
+170 169 I
+170 182 I
+170 183 I
+170 185 I
+170 188 I
+170 189 I
+170 190 I
+170 201 I
+170 202 I
+170 203 I
+170 210 I
+170 215 I
+170 219 I
+171 166 I
+171 195 I
+171 201 I
+171 202 I
+171 203 I
+171 205 I
+171 207 I
+171 208 I
+171 209 I
+171 210 I
+171 211 I
+171 214 I
+171 216 I
+171 218 I
+172 166 I
+172 191 I
+172 201 I
+172 202 I
+172 203 I
+172 207 I
+172 209 I
+172 210 I
+172 213 I
+172 216 I
+172 218 I
+173 177 I
+174 166 I
+174 182 I
+174 192 I
+174 195 I
+174 196 I
+174 198 I
+174 201 I
+174 202 I
+174 203 I
+174 206 I
+174 207 I
+174 209 I
+174 210 I
+174 213 I
+174 216 I
+174 218 I
+174 219 I
+174 224 I
+175 202 I
+175 210 I
+175 219 I
+175 224 I
+176 166 I
+176 201 I
+176 202 I
+176 203 I
+176 205 I
+176 207 I
+176 209 I
+176 210 I
+176 211 I
+176 216 I
+177 166 I
+177 182 I
+177 193 I
+177 198 I
+177 200 I
+177 201 I
 177 204 I
-178 152 I
-178 177 I
-178 202 I
-178 204 I
-179 190 I
-180 152 I
-180 187 I
-180 188 I
-180 189 I
-180 190 I
-180 200 I
-180 202 I
-180 204 I
-181 152 I
-181 189 I
-182 152 I
-182 177 I
-182 184 I
-182 187 I
-182 188 I
-182 189 I
-182 195 I
-182 199 I
-182 202 I
-182 204 I
-183 152 I
-183 177 I
-183 187 I
-183 189 I
-183 200 I
-183 202 I
-183 204 I
-184 152 I
+177 217 I
+178 181 I
+179 166 I
+179 182 I
+179 193 I
+179 201 I
+179 202 I
+179 205 I
+179 209 I
+179 215 I
+179 216 I
+179 217 I
+181 182 I
+182 166 I
+183 43 P  verbatim copy
+184 44 P  verbatim copy
+184 186 I
+185 166 I
+185 183 I
 185 184 I
-185 187 I
-185 188 I
-185 189 I
-185 195 I
-185 199 I
-185 202 I
-185 204 I
-186 184 I
-186 187 I
-186 189 I
-186 199 I
-186 202 I
-186 204 I
-187 190 I
-188 190 I
-188 202 I
-189 190 I
-191 190 I
-192 190 I
-193 190 I
-194 187 I
-194 190 I
+185 186 I
+186 50 P  verbatim copy
+187 183 I
+187 202 I
+188 183 I
+188 204 I
+189 183 I
+191 166 I
+191 203 I
+191 213 I
+191 218 I
+192 166 I
+192 191 I
+192 216 I
+192 218 I
+193 204 I
+194 166 I
+194 201 I
 194 202 I
-195 190 I
+194 203 I
+194 204 I
+194 214 I
+194 216 I
+194 218 I
+195 166 I
+195 203 I
+196 166 I
+196 191 I
+196 198 I
+196 201 I
 196 202 I
-197 190 I
-198 190 I
-199 190 I
-200 190 I
-201 190 I
-202 190 I
-203 187 I
-203 190 I
-204 152 I
-206 187 I
-206 190 I
-206 209 I
-206 213 I
-207 188 I
-207 189 I
-207 190 I
-207 195 I
-207 198 I
-207 202 I
-207 206 I
-207 208 I
-207 209 I
-207 213 I
-208 211 I
-209 213 I
-210 207 I
-210 213 I
-211 212 I
-211 213 I
-212 213 I
-215 235 R  /api/alerts
-215 239 R  /api/contacts
-216 215 I
-218 228 I
-219 4 I
-219 6 I
-219 17 I
-219 19 I
-221 228 I
-224 228 I
-225 2 I
-225 228 I
-227 228 I
-227 233 I
-230 228 I
-231 230 I
-232 228 I
-232 235 I
-232 236 I
-232 237 I
-232 238 I
-232 239 I
-232 240 I
-232 241 I
-232 242 I
-232 243 I
-232 246 I
-233 230 I
-233 250 I
-235 227 I
-235 233 I
-236 227 I
-236 233 I
-237 41 P  relay_path shape built by relayPathFor
-237 227 I
-237 228 I
-237 230 I
-237 233 I
-237 246 I
-237 246 K  ss:pending_alert via handle_trigger
-237 248 I
-237 251 I
-238 227 I
-238 233 I
-239 227 I
-239 228 I
-239 230 I
-239 233 I
-239 253 I
-240 227 I
-240 228 I
-240 230 I
-240 233 I
-240 246 I
-240 247 I
-240 249 I
-240 251 I
-240 252 I
-241 227 I
-241 233 I
-241 246 I
-242 227 I
-242 233 I
-242 235 I
-242 253 I
-243 227 I
-243 230 I
-243 233 I
-243 246 K  ss:pending_alert, ss:active_alert
-245 228 I
-246 26 I
-246 28 I
-246 228 I
-246 230 I
-246 233 I
+196 203 I
+196 209 I
+196 213 I
+196 216 I
+196 218 I
+197 166 I
+197 191 I
+197 201 I
+197 203 I
+197 214 I
+197 216 I
+197 218 I
+198 166 I
+199 198 I
+199 201 I
+199 202 I
+199 203 I
+199 209 I
+199 213 I
+199 216 I
+199 218 I
+200 198 I
+200 201 I
+200 203 I
+200 213 I
+200 216 I
+200 218 I
+201 204 I
+202 204 I
+202 216 I
+203 204 I
+205 204 I
+206 204 I
+207 204 I
+208 201 I
+208 204 I
+208 216 I
+209 204 I
+210 216 I
+211 204 I
+212 204 I
+213 204 I
+214 204 I
+215 204 I
+216 204 I
+217 201 I
+217 204 I
+218 166 I
+220 201 I
+220 204 I
+220 223 I
+220 227 I
+221 202 I
+221 203 I
+221 204 I
+221 209 I
+221 212 I
+221 216 I
+221 220 I
+221 222 I
+221 223 I
+221 227 I
+222 225 I
+223 227 I
+224 221 I
+224 227 I
+225 226 I
+225 227 I
+226 227 I
+229 250 R  /api/alerts
+229 254 R  /api/contacts
+230 229 I
+233 243 I
+234 4 I
+234 6 I
+234 17 I
+234 19 I
+236 243 I
+239 243 I
+240 2 I
+240 243 I
+242 243 I
+242 248 I
+245 243 I
 246 245 I
-246 253 I
-248 42 P  sealed box and Ed25519 signature layout
-248 43 P  wire layout and payload keys
-249 247 I
-253 228 I
+247 243 I
+247 250 I
+247 251 I
+247 252 I
+247 253 I
+247 254 I
+247 255 I
+247 256 I
+247 257 I
+247 258 I
+247 261 I
+248 245 I
+248 265 I
+250 242 I
+250 248 I
+251 242 I
+251 248 I
+252 43 P  relay_path shape built by relayPathFor
+252 242 I
+252 243 I
+252 245 I
+252 248 I
+252 261 I
+252 261 K  ss:pending_alert via handle_trigger
+252 263 I
+252 266 I
+253 242 I
+253 248 I
+254 242 I
+254 243 I
+254 245 I
+254 248 I
+254 268 I
+255 242 I
+255 243 I
+255 245 I
+255 248 I
+255 261 I
+255 262 I
+255 264 I
+255 266 I
+255 267 I
+256 242 I
+256 248 I
+256 261 I
+257 242 I
+257 248 I
+257 250 I
+257 268 I
+258 242 I
+258 245 I
+258 248 I
+258 261 K  ss:pending_alert, ss:active_alert
+260 243 I
+261 26 I
+261 28 I
+261 243 I
+261 245 I
+261 248 I
+261 260 I
+261 268 I
+263 44 P  sealed box and Ed25519 signature layout
+263 50 P  wire layout and payload keys
+264 262 I
+268 243 I
 ```
 
 ## Adjacency list
@@ -985,192 +1025,201 @@ Before changing a node: `python scripts/dep_graph.py --impact <id or path>`.
 13: 21
 14: 4 18 22
 15: 4 20 22 23
-17: 2 4 18 20 237 245
+17: 2 4 18 20 252 260
 18: 4 20 23
 19: 4
 21: 2
 22: 2 4
-25: 228 241 242
-26: 25 30 228 253
+25: 243 256 257
+26: 25 30 243 268
 27: 25 30
-28: 25 30 228
-29: 25 27 30 228
-30: 228
-31: 44
-32: 251
-33: 23
-34: 71 73 74 76
-35: 29 235 236 238 239 240 241 243
-36: 35
-37: 84
-38: 39 40 84
-42: 43
-43: 248
-44: 42 43
-45: 74
-46: 73 74
-47: 48 73 74 85
-48: 73 74
-49: 73 74
-50: 35 74
-51: 35 73 74 106 109
-52: 74
-53: 74
-54: 37 73 74 85
-55: 45 46 47 48 49 50 51 52 53 54 56
-57: 71 72
-58: 71 72 76
-59: 71
-60: 69 72 76
-61: 71
-62: 76
-63: 62 71 72 76
-64: 69
-65: 76
-66: 69 71 72
-67: 69 71 72 76
-68: 62 67 69 71 72 73
-69: 75
-70: 76 78
-74: 57 58 59 60 61 62 63 64 65 66 67 69 70 71 72 76
-78: 107
-80: 81
-82: 84
-83: 82
-84: 35 79 85
-86: 84
-88: 94
-89: 94
-90: 74 88 91 92 94 97
-91: 95
-92: 97
-93: 90 97
-94: 92 97
-95: 96 97
-96: 97
-98: 35 55 73 74 76
-99: 35 73 74
-100: 35 37 55 73 74 85 87 106 109
-101: 35 73 74
-102: 74
-103: 35 108
-104: 35 36 37 55 73 74 81 84 85 86 87 93 106 109
-105: 35 37 55 73 74 81
-107: 35
-109: 86
-110: 9 12
-111: 110 122 127 128 129 132 136 140 142 145 146 149 151
-112: 110 122 130 133 137 145 146 147 148 149 151
-113: 110 122 126 137 141 145 146 149
-114: 131 149
-115: 110 122 125 131
-116: 110 124 128 133 141 143 145 146 149
-117: 110 122 134 135 137 139 145 146 149
-118: 121
-119: 110 122 137 141 145 146 149 150
-121: 122
-122: 110
-123: 41
-124: 110 128 142 148 149 151
-125: 110 128 131 137 150
-126: 110 138 142 148 149 151
-127: 110 128 138 149 151
-128: 110 138 151
-129: 123 146
-130: 110 151
-131: 110 138 142 143 145 146 149 151
-132: 110 137 139 141 145 149 151
-133: 146
-134: 110 137 141 145 151
-135: 110 137 138 148 149 151
-136: 110 138 144 149 151
-139: 137 145
-146: 149
-150: 137
-151: 110
-152: 235 236 237 238 239 243
-153: 152 173 177 180 183 188 192 193 195 202 204
-154: 152 177 187 188 189 193 195 196 199 202 204
-155: 152 169 174 175 176 187 188 189 190 193 195 204
-156: 152 155 168 169 171 174 175 176 187 188 189 196 201 205
-157: 152 181 187 188 189 191 193 194 195 196 197 200 202 204
-158: 152 177 187 188 189 193 195 196 199 202 204
-159: 163
-160: 152 168 178 181 182 184 187 188 189 192 193 195 196 199 202 204 205 210
-161: 188 196 205 210
-162: 152 187 188 189 191 193 195 196 197 202
-163: 152 168 179 184 186 187 190 203
-164: 167
-165: 152 168 179 187 188 191 195 201 202 203
-167: 168
-168: 152
-169: 41
-170: 42 172
-171: 152 169 170 172
-172: 43
-173: 169 188
-174: 169 190
-175: 169
-177: 152 189 199 204
-178: 152 177 202 204
-179: 190
-180: 152 187 188 189 190 200 202 204
-181: 152 189
-182: 152 177 184 187 188 189 195 199 202 204
-183: 152 177 187 189 200 202 204
-184: 152
-185: 184 187 188 189 195 199 202 204
-186: 184 187 189 199 202 204
-187: 190
-188: 190 202
-189: 190
-191: 190
-192: 190
-193: 190
-194: 187 190 202
-195: 190
-196: 202
-197: 190
-198: 190
-199: 190
-200: 190
-201: 190
-202: 190
-203: 187 190
-204: 152
-206: 187 190 209 213
-207: 188 189 190 195 198 202 206 208 209 213
-208: 211
-209: 213
-210: 207 213
-211: 212 213
-212: 213
-215: 235 239
-216: 215
-218: 228
-219: 4 6 17 19
-221: 228
-224: 228
-225: 2 228
-227: 228 233
-230: 228
-231: 230
-232: 228 235 236 237 238 239 240 241 242 243 246
-233: 230 250
-235: 227 233
-236: 227 233
-237: 41 227 228 230 233 246 248 251
-238: 227 233
-239: 227 228 230 233 253
-240: 227 228 230 233 246 247 249 251 252
-241: 227 233 246
-242: 227 233 235 253
-243: 227 230 233 246
-245: 228
-246: 26 28 228 230 233 245 253
-248: 42 43
-249: 247
-253: 228
+28: 25 30 243
+29: 25 27 30 243
+30: 243
+32: 57
+33: 266
+34: 23
+35: 85 87 88 90
+36: 29 250 251 253 254 255 256 258
+37: 36
+38: 98
+39: 40 41 98
+42: 36 44 45 50 55
+44: 50
+45: 50
+46: 42
+47: 42
+48: 42
+49: 42
+50: 263
+55: 43 45 50
+56: 36 42 47 49
+57: 44 45 50
+58: 88
+59: 36 52 56 88
+60: 87 88
+61: 62 87 88 99
+62: 87 88
+63: 87 88
+64: 36 88
+65: 36 87 88 120 123
+66: 88
+67: 88
+68: 38 87 88 99
+69: 58 59 60 61 62 63 64 65 66 67 68 70
+71: 85 86
+72: 85 86 90
+73: 85
+74: 83 86 90
+75: 85
+76: 90
+77: 76 85 86 90
+78: 83
+79: 90
+80: 83 85 86
+81: 83 85 86 90
+82: 76 81 83 85 86 87
+83: 89
+84: 90 92
+88: 71 72 73 74 75 76 77 78 79 80 81 83 84 85 86 90
+92: 121
+94: 95
+96: 98
+97: 96
+98: 36 93 99
+100: 98
+102: 108
+103: 108
+104: 88 102 105 106 108 111
+105: 109
+106: 111
+107: 104 111
+108: 106 111
+109: 110 111
+110: 111
+112: 36 69 87 88 90
+113: 36 87 88
+114: 36 38 69 87 88 99 101 120 123
+115: 36 87 88
+116: 88
+117: 36 122
+118: 36 37 38 52 56 69 87 88 95 98 99 100 101 107 120 123
+119: 36 38 69 87 88 95
+121: 36
+123: 100
+124: 9 12
+125: 124 136 141 142 143 146 150 154 156 159 160 163 165
+126: 124 136 144 147 151 159 160 161 162 163 165
+127: 124 136 140 151 155 159 160 163
+128: 145 163
+129: 124 136 139 145
+130: 124 138 142 147 155 157 159 160 163
+131: 124 136 148 149 151 153 159 160 163
+132: 135
+133: 124 136 151 155 159 160 163 164
+135: 136
+136: 124
+137: 43
+138: 124 142 156 162 163 165
+139: 124 142 145 151 164
+140: 124 152 156 162 163 165
+141: 124 142 152 163 165
+142: 124 152 165
+143: 137 160
+144: 124 165
+145: 124 152 156 157 159 160 163 165
+146: 124 151 153 155 159 163 165
+147: 160
+148: 124 151 155 159 165
+149: 124 151 152 162 163 165
+150: 124 152 158 163 165
+153: 151 159
+160: 163
+164: 151
+165: 124
+166: 250 251 252 253 254 258
+167: 166 187 191 194 197 202 206 207 209 216 218
+168: 166 191 201 202 203 207 209 210 213 216 218
+169: 166 183 188 189 190 201 202 203 204 207 209 218
+170: 166 169 182 183 185 188 189 190 201 202 203 210 215 219
+171: 166 195 201 202 203 205 207 208 209 210 211 214 216 218
+172: 166 191 201 202 203 207 209 210 213 216 218
+173: 177
+174: 166 182 192 195 196 198 201 202 203 206 207 209 210 213 216 218 219 224
+175: 202 210 219 224
+176: 166 201 202 203 205 207 209 210 211 216
+177: 166 182 193 198 200 201 204 217
+178: 181
+179: 166 182 193 201 202 205 209 215 216 217
+181: 182
+182: 166
+183: 43
+184: 44 186
+185: 166 183 184 186
+186: 50
+187: 183 202
+188: 183 204
+189: 183
+191: 166 203 213 218
+192: 166 191 216 218
+193: 204
+194: 166 201 202 203 204 214 216 218
+195: 166 203
+196: 166 191 198 201 202 203 209 213 216 218
+197: 166 191 201 203 214 216 218
+198: 166
+199: 198 201 202 203 209 213 216 218
+200: 198 201 203 213 216 218
+201: 204
+202: 204 216
+203: 204
+205: 204
+206: 204
+207: 204
+208: 201 204 216
+209: 204
+210: 216
+211: 204
+212: 204
+213: 204
+214: 204
+215: 204
+216: 204
+217: 201 204
+218: 166
+220: 201 204 223 227
+221: 202 203 204 209 212 216 220 222 223 227
+222: 225
+223: 227
+224: 221 227
+225: 226 227
+226: 227
+229: 250 254
+230: 229
+233: 243
+234: 4 6 17 19
+236: 243
+239: 243
+240: 2 243
+242: 243 248
+245: 243
+246: 245
+247: 243 250 251 252 253 254 255 256 257 258 261
+248: 245 265
+250: 242 248
+251: 242 248
+252: 43 242 243 245 248 261 263 266
+253: 242 248
+254: 242 243 245 248 268
+255: 242 243 245 248 261 262 264 266 267
+256: 242 248 261
+257: 242 248 250 268
+258: 242 245 248 261
+260: 243
+261: 26 28 243 245 248 260 268
+263: 44 50
+264: 262
+268: 243
 ```
 
 ## Packages
@@ -1226,12 +1275,12 @@ Row depends on column.
  P8   0   0   0   0   0   0   0   0   1   0   0   1   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
  P9   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0
 P10   0   0   0   0   0   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-P11   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0
-P12   0   0   0   0   0   0   0   1   1   1   0   0   1   1   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+P11   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0
+P12   0   0   0   0   0   0   0   1   1   1   1   0   1   1   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 P13   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 P14   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 P15   0   0   0   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
-P16   0   0   0   0   0   0   0   1   1   1   0   1   0   1   1   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+P16   0   0   0   0   0   0   0   1   1   1   1   1   0   1   1   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 P17   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
 P18   1   1   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0   0   1   0   0   0   0   0   0   0   0   0   0   0   0   0
 P19   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   1   1   1   0   0   0   0   0   0   0   0   0   0
@@ -1308,10 +1357,12 @@ graph LR
   P9 --> P5
   P9 --> P21
   P10 --> P14
+  P11 --> P9
   P11 --> P22
   P12 --> P8
   P12 --> P9
   P12 --> P10
+  P12 --> P11
   P12 --> P13
   P12 --> P14
   P12 --> P17
@@ -1321,6 +1372,7 @@ graph LR
   P16 --> P8
   P16 --> P9
   P16 --> P10
+  P16 --> P11
   P16 --> P12
   P16 --> P14
   P16 --> P15

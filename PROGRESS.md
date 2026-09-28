@@ -384,3 +384,15 @@ Plan: `docs/superpowers/plans/2026-09-28-beacon-link-plan-2-web-visualization.md
 - **Verification:** mobile `npm test` 75 → **90**, `tsc` clean; web-user and web-admin `next build` clean. Browser end to end (headless Edge, Playwright script): **19/19** checks (real delivery, cipher view, user and admin hop chains, admin received the demo alert through the queue, replay, cancel records a cancel and creates no alert, 390 px width with no horizontal scroll, reduced motion with no travelling dot or pulse, no console errors) plus **4/4** with the user backend stopped. Screenshots in `docs/beacon-link/`.
 - **Known limits:** replay positions are illustrative (only timings are real); demo relay coordinates are simulated around Mumbai CST; the Playwright MCP plugin needs Google Chrome, which is not installed here, so the checks ran through a scripted Edge session instead.
 - **Left:** Phase 4 mobile BLE relay, Phase 5 3-phone verification.
+
+## Beacon Link: Phase 4 Android relay, code complete (2026-09-28)
+
+Plan: `docs/superpowers/plans/2026-09-28-beacon-link-plan-3-android-relay.md`. Branch `feature/beacon-link-ble`.
+
+- **Native module** `frontend/mobile/modules/beacon-link` (Kotlin, Expo Modules API, Android only): foreground service ("SilentSignal Beacon Link active"), BLE advertising with a 4-byte packet hash in 128-bit service data, a GATT server serving the envelope from one read-only characteristic, scanning, and GATT reads of other phones' envelopes. Service UUID `5e1e0000-5157-4c2b-9c1a-6b3e6e0a51a1`.
+- **Pure TypeScript** (tested): envelope and relay trail encoding (`envelope.ts`), relay rules (`relay.ts`: dedup, hop limit, 30 min age, 6 relays per minute, upload backoff 2 to 60 s, trail entry skipped rather than exceeding 512 bytes), and the controller (`beaconLink.ts`: device key in secure storage, cached server key, SOS, cancel, relay, upload queue).
+- **App wiring:** offline code word countdown end and offline press-and-hold start broadcasting; "Beacon Link active" card with "I'm safe, stop"; broadcasting stops when the server confirms the alert; opt-in relay mode in Setup.
+- **Laptop relay:** `scripts/beacon_laptop_relay.py` (bleak) makes a laptop the online relay for a one-phone test (`docs/beacon-link-device-test.md`).
+- **Verification:** mobile `npm test` 90 → **114**, `tsc` clean, web export and Android JS bundle build; `pytest tests/tools` 16 passed (includes decoding TS-generated envelopes in Python).
+- **Not verified yet:** the Kotlin module has not been compiled (no Android SDK on this PC; EAS build pending the user's Expo login) and nothing has run on a phone. Known device risks: scan filter behaviour on some phones, long GATT reads near 512 bytes, and `onNearby` event volume.
+- **Limits:** Android only (no iOS background relay), Bluetooth range roughly 10 to 30 m underground, needs nearby users with relay mode on.

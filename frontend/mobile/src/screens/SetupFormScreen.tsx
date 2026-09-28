@@ -4,7 +4,7 @@ import { ApiError, type ApiClient, type Config, type Contact, type ContactRole, 
 import { useMicSource } from '../audio/useMicSource';
 import { Button, Card, CardSection, Chip, Field, Hairline, IconButton, Note, Row, Screen, Segmented, Text, ThemeToggle, useResponsive } from '../components/ui';
 import { X } from '../components/ui/icons';
-import { VoicePhraseEnrollmentCard, CodewordProtocolEditor } from '../components/domain';
+import { BeaconRelayCard, VoicePhraseEnrollmentCard, CodewordProtocolEditor } from '../components/domain';
 import { clearCalibration, loadCalibration, saveCalibration, type Calibration } from '../detection/calibrationStore';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
@@ -267,10 +267,12 @@ export function SetupFormScreen({
   api,
   notice,
   onDone,
+  userId = null,
 }: {
   api: ApiClient;
   notice?: string;
   onDone: () => void;
+  userId?: string | null;
 }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -538,6 +540,8 @@ export function SetupFormScreen({
       </Card>
 
       <CalmVoiceCard />
+
+      <BeaconRelayCard api={api} userId={userId} />
     </Screen>
   );
 }

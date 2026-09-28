@@ -5,7 +5,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { ApiError, type ApiClient, type Config, type Contact, type SessionStart, type Status, type User } from '../api/client';
+import { ApiError, isUnavailable, type ApiClient, type Config, type Contact, type SessionStart, type Status, type User } from '../api/client';
+import { requestBeaconPermissions } from '../beacon/permissions';
+import { getBeaconLink, setBeaconLocation, useBeaconStatus } from '../beacon/runtime';
 import { notifyCircle } from '../api/notifyCircle';
 import { useMicSource } from '../audio/useMicSource';
 import {
@@ -208,6 +210,12 @@ export function SessionScreen({
   const audioRef = useRef<AudioSource | null>(null);
   const statusSeq = useRef(0);
   const currentLocation = useCurrentLocation();
+  const beacon = getBeaconLink(api, () => user.id);
+  const beaconStatus = useBeaconStatus();
+
+  useEffect(() => {
+    setBeaconLocation(currentLocation);
+  }, [currentLocation]);
 
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState('');
@@ -271,6 +279,30 @@ export function SessionScreen({
     const t = setTimeout(() => setOffline((o) => o && { ...o, elapsed: true }), Date.parse(offline.dispatchAt) - Date.now());
     return () => clearTimeout(t);
   }, [offline]);
+
+  async function startBeaconSos(reason: 'codeword' | 'manual'): Promise<boolean> {
+    if (!beacon) return false;
+    const permission = await requestBeaconPermissions();
+    if (!permission.granted) {
+      setError('Bluetooth permission is needed for Beacon Link. You can allow it in Android settings.');
+      return false;
+    }
+    try {
+      await beacon.startSos(reason);
+      return true;
+    } catch (e) {
+      setError(message(e));
+      return false;
+    }
+  }
+
+  useEffect(() => {
+    if (offline?.elapsed) startBeaconSos('codeword');
+  }, [offline?.elapsed]);
+
+  useEffect(() => {
+    if (beaconStatus.broadcasting && status?.active_alert_id) beacon?.stopSos().catch(() => {});
+  }, [beaconStatus.broadcasting, status?.active_alert_id]);
 
   async function startProtection() {
     setBusy(true);
@@ -397,7 +429,11 @@ export function SessionScreen({
         setPending({ alertId: res.alertId, dispatchAt: res.dispatchAt });
       }
     } catch (e) {
-      setHoldError(message(e));
+      if (isUnavailable(e) && (await startBeaconSos('manual'))) {
+        setNote('No signal. Beacon Link is broadcasting your SOS to phones nearby.');
+      } else {
+        setHoldError(message(e));
+      }
     } finally {
       setNotifying(false);
       refreshStatus();
@@ -600,6 +636,26 @@ export function SessionScreen({
         ) : (
           <CheckInCard dispatchAt={offline.dispatchAt} resolving={false} onCancel={() => loopRef.current?.cancelOffline()} />
         )
+      ) : null}
+
+      {beaconStatus.broadcasting ? (
+        <Card>
+          <CardSection className="gap-3">
+            <Text variant="h3">Beacon Link active</Text>
+            <Text variant="small">
+              Broadcasting your encrypted SOS to SilentSignal phones nearby. The first one with signal passes it to your circle.
+            </Text>
+            <Button
+              title="I'm safe, stop"
+              variant="secondary"
+              onPress={() => {
+                loopRef.current?.cancelOffline();
+                setOffline(null);
+                beacon?.cancelSos().catch(() => {});
+              }}
+            />
+          </CardSection>
+        </Card>
       ) : null}
 
       {showNotified ? <NotifiedCard at={notified?.at ?? null} onDismiss={notified ? () => setNotified(null) : undefined} /> : null}

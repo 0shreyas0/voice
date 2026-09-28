@@ -88,6 +88,8 @@ export interface SessionStart {
   /** Plaintext phrases so the phone can spot the code word on-device while offline. */
   keywords: { codeword: string | null; cancelword: string | null };
 }
+export interface BeaconRelayHop { relay: string; seen_at: string | null; lat: number | null; lng: number | null }
+export interface BeaconRelayResponse { accepted: boolean; duplicate: boolean; reason: string; alert_event_id: string | null }
 /** Opaque conversation history owned by the onboarding agent; sent back verbatim. */
 export interface ChatMessage { role: string; content: unknown }
 
@@ -192,6 +194,13 @@ export function createApiClient(opts: ClientOptions) {
       api('POST', `/api/alerts/${encodeURIComponent(id)}/resolve`, { resolution: 'confirmed' }),
     sendTestAlert: (contact_id: string): Promise<{ alert_event_id: string; dispatch_id: string; message_sent: string; delivery_status: string }> =>
       api('POST', '/api/test-alert', { contact_id }),
+
+    beaconPublicKey: (): Promise<{ public_key: string; version: number }> =>
+      request(opts.apiUrl, 'GET', '/api/beacon/public-key', undefined, false),
+    registerBeaconDevice: (deviceId: string, publicKey: string): Promise<{ device_id: string; public_key: string }> =>
+      api('POST', '/api/beacon/devices', { device_id: deviceId, public_key: publicKey }),
+    relayBeacon: (packetB64: string, relayPath: BeaconRelayHop[]): Promise<BeaconRelayResponse> =>
+      api('POST', '/api/beacon/relay', { packet_b64: packetB64, relay_path: relayPath }),
 
     // §7 agents service
     onboardingChat: (messages: ChatMessage[]): Promise<{ reply: string; messages: ChatMessage[] }> =>

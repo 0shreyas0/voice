@@ -25,9 +25,12 @@ import { AlertHistoryScreen } from './src/screens/AlertHistoryScreen';
 import { CodewordScreen } from './src/screens/CodewordScreen';
 import { ContactsScreen } from './src/screens/ContactsScreen';
 import { TabShell, type AppTab } from './src/TabShell';
+import { installBeaconPrng } from './src/beacon/prng';
+import { getBeaconLink } from './src/beacon/runtime';
 
 // Hold the splash until DM Sans / DM Mono are ready, auth session is restored, and theme is loaded.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installBeaconPrng();
 
 const HERO_CONFIG: HeroUINativeConfig = { devInfo: { stylingPrinciples: false }, toast: false };
 
@@ -86,6 +89,12 @@ function AppContent({
       cancelled = true;
     };
   }, [api]);
+
+  useEffect(() => {
+    if (!user) return;
+    const userId = user.id;
+    getBeaconLink(api, () => userId)?.prepare().catch(() => {});
+  }, [api, user]);
 
   async function onAuthed(res: AuthResponse) {
     tokenRef.current = res.access_token;
@@ -149,6 +158,7 @@ function AppContent({
       tabContent = (
         <SetupFormScreen
           api={api}
+          userId={user.id}
           onDone={() => setActiveTab('guard')}
         />
       );

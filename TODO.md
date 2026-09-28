@@ -188,5 +188,5 @@
 - [x] **BL.1** Packet format and crypto, TS + Python, cross-language vectors
 - [x] **BL.2** Backend: tables, endpoints, pure checks, verified-contact fix, no LLM on beacon alerts
 - [x] **BL.3** Web visualization: simulated relay scene with real delivery, replay of real deliveries, admin chain view
-- [ ] **BL.4** Mobile BLE relay (Android dev build, foreground service, sender/helper/settings screens, simulate mode)
+- [ ] **BL.4** (code complete, device test pending) Mobile BLE relay (Android dev build, foreground service, sender/helper/settings screens, simulate mode)
 - [ ] **BL.5** Verification: full test runs, 3-phone checklist, known limits

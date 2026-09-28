@@ -10,3 +10,4 @@ export { GuardStatusChip } from './GuardStatusChip';
 export { HOLD_MS, HoldToNotify } from './HoldToNotify';
 export { VoicePhraseEnrollmentCard } from './VoicePhraseEnrollmentCard';
 export { type LastCheck } from './types';
+export { BeaconRelayCard } from './BeaconRelayCard';
