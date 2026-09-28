@@ -61,6 +61,8 @@ def dispatch(alert_id: UUID, body: DispatchIn):
         raise HTTPException(status_code=404, detail="contact not found")
     if alert["resolution"] == "cancelled":
         raise HTTPException(status_code=409, detail="alert cancelled")
+    if contact.get("is_verified") is False:
+        raise HTTPException(status_code=403, detail="contact must be verified before emergency dispatch")
     try:
         return alert_trigger.dispatch_to_contact(alert, contact, body.message, body.used_fallback_template)
     except PermissionError as exc:
@@ -72,6 +74,8 @@ def send_test_alert(body: SendTestAlertIn, user: CurrentUser = Depends(get_curre
     contact = repo.get_contact(user.id, body.contact_id)
     if contact is None:
         raise HTTPException(status_code=404, detail="contact not found")
+    if contact.get("is_verified") is False:
+        raise HTTPException(status_code=403, detail="contact must be verified before emergency dispatch")
     alert = repo.create_alert_event(user.id, is_test=True)  # never published to the queue
     message = TEST_ALERT_TEMPLATE.format(user_name=user.name)
     try:

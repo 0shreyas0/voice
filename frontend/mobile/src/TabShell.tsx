@@ -8,9 +8,9 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from './components/ui';
 import { cn } from './components/ui/cn';
 import { useTokens } from './components/ui/tokens';
-import { Clock, SlidersHorizontal, Users } from './components/ui/icons';
+import { Clock, KeyRound, SlidersHorizontal, Users } from './components/ui/icons';
 
-export type AppTab = 'guard' | 'circle' | 'history' | 'setup';
+export type AppTab = 'guard' | 'codeword' | 'circle' | 'history' | 'setup';
 
 function ShieldIcon({ color, size }: { color: string; size: number }) {
   return (
@@ -39,6 +39,11 @@ const TABS: TabDef[] = [
     id: 'guard',
     label: 'Guard',
     renderIcon: (c, s) => <ShieldIcon color={c} size={s} />,
+  },
+  {
+    id: 'codeword',
+    label: 'Codeword',
+    renderIcon: (c, s) => <KeyRound size={s} color={c} strokeWidth={1.75} />,
   },
   {
     id: 'circle',

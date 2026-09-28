@@ -190,6 +190,8 @@ export function createApiClient(opts: ClientOptions) {
       api('POST', `/api/alerts/${encodeURIComponent(id)}/resolve`, { resolution: 'cancelled', resolution_method: 'app_cancel' }),
     confirmAlert: (id: string): Promise<Alert> =>
       api('POST', `/api/alerts/${encodeURIComponent(id)}/resolve`, { resolution: 'confirmed' }),
+    sendTestAlert: (contact_id: string): Promise<{ alert_event_id: string; dispatch_id: string; message_sent: string; delivery_status: string }> =>
+      api('POST', '/api/test-alert', { contact_id }),
 
     // §7 agents service
     onboardingChat: (messages: ChatMessage[]): Promise<{ reply: string; messages: ChatMessage[] }> =>

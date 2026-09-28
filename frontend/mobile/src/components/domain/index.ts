@@ -5,6 +5,7 @@ export { CodewordDetectionCard } from './CodewordDetectionCard';
 export { CodewordProtocolEditor, loadProtocolConfig, saveProtocolConfig, type CodewordProtocolConfig } from './CodewordProtocolEditor';
 export { ConfidenceBreakdownCard } from './ConfidenceBreakdownCard';
 export { ContactPills } from './ContactPills';
+export { DistressProtocolModal } from './DistressProtocolModal';
 export { GuardStatusChip } from './GuardStatusChip';
 export { HOLD_MS, HoldToNotify } from './HoldToNotify';
 export { VoicePhraseEnrollmentCard } from './VoicePhraseEnrollmentCard';

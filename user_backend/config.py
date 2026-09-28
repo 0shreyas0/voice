@@ -33,6 +33,8 @@ class Settings:
     twilio_account_sid: str
     twilio_auth_token: str
     twilio_from_number: str
+    twilio_whatsapp_from: str
+    twilio_whatsapp_content_sid: str
     sms_dry_run: bool
     liaison_enabled: bool
     review_enabled: bool
@@ -47,6 +49,8 @@ def get_settings() -> Settings:
     twilio_sid = env("TWILIO_ACCOUNT_SID", "")
     twilio_token = env("TWILIO_AUTH_TOKEN", "")
     twilio_from = env("TWILIO_FROM_NUMBER", "")
+    twilio_wa_from = env("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
+    twilio_wa_content_sid = env("TWILIO_WHATSAPP_CONTENT_SID", "")
     twilio_configured = bool(twilio_sid and twilio_token and twilio_from)
     return Settings(
         database_url=env("USER_DATABASE_URL", "postgresql://silentsignal:silentsignal@localhost:5442/silentsignal_user"),
@@ -61,6 +65,8 @@ def get_settings() -> Settings:
         twilio_account_sid=twilio_sid,
         twilio_auth_token=twilio_token,
         twilio_from_number=twilio_from,
+        twilio_whatsapp_from=twilio_wa_from,
+        twilio_whatsapp_content_sid=twilio_wa_content_sid,
         # Without Twilio credentials we can only dry-run, whatever the flag says.
         sms_dry_run=_bool("SMS_DRY_RUN", True) or not twilio_configured,
         liaison_enabled=_bool("LIAISON_ENABLED", True),

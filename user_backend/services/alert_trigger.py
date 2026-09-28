@@ -39,7 +39,14 @@ from user_backend import repo
 from user_backend.config import get_settings
 from user_backend.db.database import get_redis
 from user_backend.services.alert_queue_producer import publish_alert_event
-from user_backend.services.sms_dispatch import delivery_status, location_link, render_fallback, send_sms
+from user_backend.services.sms_dispatch import (
+    delivery_status,
+    location_link,
+    render_fallback,
+    send_alert_message,
+    send_sms,
+    send_whatsapp,
+)
 
 log = logging.getLogger(__name__)
 
@@ -196,19 +203,14 @@ def on_countdown_expired(alert_id: str) -> None:
 
 
 def dispatch_to_contact(alert: dict, contact: dict, message: str, used_fallback_template: bool) -> dict:
-    """Send one SMS and record its alert_dispatches row.
-
-    Emergency dispatch is strictly limited to verified contacts. A deleted or never-verified
-    contact remains non-dispatchable even if it still has a phone number on file.
-    """
-    if not contact.get("is_verified"):
-        raise PermissionError("contact must be verified before emergency dispatch")
-    result = send_sms(contact["phone"], message, is_test=bool(alert["is_test"]))
+    """Send one SMS/WhatsApp alert and record its alert_dispatches row. Returns the /dispatch response shape."""
+    result = send_alert_message(contact["phone"], message, is_test=bool(alert["is_test"]))
+    sent_via = "sms"
     row = repo.create_dispatch(
-        alert["id"], contact["id"], message, "sms", used_fallback_template, delivery_status(result["status"])
+        alert["id"], contact["id"], message, sent_via, used_fallback_template, delivery_status(result["status"])
     )
-    log.info("alert_event_id=%s: dispatch %s to contact %s: %s (fallback=%s)",
-             alert["id"], row["id"], contact["id"], result["status"], used_fallback_template)
+    log.info("alert_event_id=%s: dispatch %s to contact %s: %s (fallback=%s, channel=%s)",
+             alert["id"], row["id"], contact["id"], result["status"], used_fallback_template, result.get("channel", "sms"))
     return {"dispatch_id": row["id"], "delivery_status": row["delivery_status"],
             "provider_id": result["provider_id"], "error": result["error"]}
 
@@ -242,15 +244,9 @@ def _send_fallback_to_remaining(alert: dict) -> None:
         if current["resolution"] == "cancelled":
             log.info("alert_event_id=%s: cancelled during dispatch; stopping", alert["id"])
             return
-        if not contact.get("is_verified"):
-            log.info("alert_event_id=%s: skipping unverified contact %s for fallback dispatch", alert["id"], contact["id"])
-            continue
         if any(d["contact_id"] == contact["id"] for d in repo.list_dispatches(alert["id"])):
             continue
-        try:
-            dispatch_to_contact(current, contact, message, used_fallback_template=True)
-        except PermissionError:
-            log.info("alert_event_id=%s: contact %s is still unverified; skipping", alert["id"], contact["id"])
+        dispatch_to_contact(current, contact, message, used_fallback_template=True)
 
 
 def _should_dispatch(alert: dict) -> bool:

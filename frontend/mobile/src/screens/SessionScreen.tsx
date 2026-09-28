@@ -25,6 +25,8 @@ import { loadCalibration } from '../detection/calibrationStore';
 import { createDetectionLoop, type AudioSource, type DetectionLoop } from '../detection/loop';
 import { phraseInTranscript } from '../detection/phraseMatch';
 import { startLocation } from '../location';
+import { showOngoingProtectionNotification, dismissProtectionNotification } from '../notifications';
+import { openWhatsAppAlert } from '../services/whatsappDispatch';
 import { SafeHavenModule } from '../plugins/safe_havens';
 import { useCurrentLocation } from '../useCurrentLocation';
 
@@ -340,12 +342,14 @@ export function SessionScreen({
     setBusy(false);
     loop.start();
     refreshStatus();
+    showOngoingProtectionNotification().catch(() => {});
   }
 
   async function stopProtection() {
     setBusy(true);
     setError('');
     loopRef.current?.stop();
+    dismissProtectionNotification().catch(() => {});
     try {
       await api.stopSession();
     } catch (e) {
@@ -367,6 +371,9 @@ export function SessionScreen({
       } else {
         await api.confirmAlert(pending.alertId);
         setNotified({ alertId: pending.alertId, at: Date.now() });
+        if (contacts && contacts.length > 0) {
+          openWhatsAppAlert(contacts[0].phone, user?.name, currentLocation);
+        }
       }
       setPending(null);
     } catch (e) {

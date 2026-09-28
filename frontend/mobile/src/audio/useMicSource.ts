@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import type { ExpoSpeechRecognitionModule, ExpoSpeechRecognitionResultEvent } from 'expo-speech-recognition';
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import type { AudioSource } from '../detection/loop';
 
 const FRAME_MS = 100;
@@ -58,26 +58,25 @@ async function canRecognizeOnDevice(speech: SpeechModule): Promise<boolean> {
 }
 
 export function useMicSource(): AudioSource {
-  const recorder = useAudioRecorder({ ...RecordingPresets.LOW_QUALITY, isMeteringEnabled: true });
-
   return useMemo<AudioSource>(() => {
     let frames: number[] = [];
     let heard: string[] = [];
     let latest: number | null = null;
-    let timer: ReturnType<typeof setInterval> | null = null;
+    let restartTimer: ReturnType<typeof setTimeout> | null = null;
     let listening = false;
     let onDevice = false;
     let resultSub: { remove: () => void } | null = null;
     let errorSub: { remove: () => void } | null = null;
     let endSub: { remove: () => void } | null = null;
+    let volumeSub: { remove: () => void } | null = null;
 
     const startSpeechEngine = async () => {
-      if (!Speech) return;
+      if (!Speech || !listening) return;
       try {
         const state = await Speech.getStateAsync?.().catch(() => 'inactive');
         if (state === 'recognizing') return;
 
-        Speech.start({
+        await Speech.start({
           lang: LANG,
           interimResults: true,
           continuous: true,
@@ -85,7 +84,14 @@ export function useMicSource(): AudioSource {
           addsPunctuation: false,
         });
       } catch (err) {
-        console.warn('[SpeechRec] Native recognizer start:', err);
+        console.warn('[SpeechRec] Native recognizer start error:', err);
+        // Retry shortly if it was temporarily busy or reallocating mic
+        if (listening) {
+          if (restartTimer) clearTimeout(restartTimer);
+          restartTimer = setTimeout(() => {
+            if (listening) startSpeechEngine();
+          }, 500);
+        }
       }
     };
 
@@ -94,90 +100,88 @@ export function useMicSource(): AudioSource {
         listening = true;
         frames = [];
         heard = [];
+        latest = null;
 
         // 1. Request native speech recognition and microphone permissions
         try {
-          await Speech?.requestPermissionsAsync?.();
+          await Speech?.requestPermissionsAsync?.().catch(() => {});
         } catch (e) {
           console.warn('[SpeechRec] Permission request error:', e);
         }
 
-        const micPerm = await requestRecordingPermissionsAsync();
-        if (!micPerm.granted) {
-          throw new Error('Microphone permission was not granted.');
-        }
-
-        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-
-        // 2. Start native audio recorder for continuous metering
         try {
-          await recorder.prepareToRecordAsync();
-          recorder.record();
-          timer = setInterval(() => {
-            const level = recorder.getStatus().metering;
-            if (typeof level === 'number' && Number.isFinite(level)) {
-              frames.push(level);
-              latest = level;
-            }
-          }, FRAME_MS);
+          const micPerm = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
+          if (!micPerm.granted) {
+            console.warn('[SpeechRec] Microphone permission was not granted by user.');
+          }
         } catch (e) {
-          console.warn('[Recorder] Audio recorder start error:', e);
+          console.warn('[SpeechRec] Mic permission error:', e);
         }
 
-        if (!Speech) {
-          console.warn('[SpeechRec] Speech recognition is not in this build (Expo Go); sound levels only.');
-          return;
-        }
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true }).catch(() => {});
 
-        // 3. Register native continuous speech listeners
-        try {
-          onDevice = await canRecognizeOnDevice(Speech);
-          if (!listening) return; // stopped while checking
-          if (!onDevice) warnNetworkFallback('On-device speech recognition is unavailable on this phone');
+        if (Speech) {
+          // 2. Hardware Speech Recognizer with native volumechange & continuous restart loop
+          try {
+            onDevice = await canRecognizeOnDevice(Speech);
+            if (!listening) return;
 
-          resultSub = Speech.addListener(
-            'result',
-            (event: ExpoSpeechRecognitionResultEvent) => {
-              if (event.results && event.results.length > 0) {
-                const text = event.results[0]?.transcript;
-                if (text && text.trim()) {
-                  heard.push(text.trim());
+            // Volume/amplitude metering directly from the hardware mic stream (triggers Android green dot)
+            volumeSub = Speech.addListener('volumechange', (event: { value: number }) => {
+              if (typeof event?.value === 'number') {
+                // event.value is typically between -2 and 10 dB
+                const normalizedDb = Math.max(-100, Math.min(0, (event.value - 2) * 8 - 40));
+                frames.push(normalizedDb);
+                latest = normalizedDb;
+              }
+            });
+
+            resultSub = Speech.addListener(
+              'result',
+              (event: ExpoSpeechRecognitionResultEvent) => {
+                if (event.results && event.results.length > 0) {
+                  for (const res of event.results) {
+                    if (res?.transcript && res.transcript.trim()) {
+                      heard.push(res.transcript.trim());
+                    }
+                  }
                 }
               }
-            }
-          );
+            );
 
-          errorSub = Speech.addListener('error', (event) => {
-            // The on-device recognizer is missing its language model or assets: switch to the network one.
-            if (onDevice && (event.error === 'language-not-supported' || event.error === 'service-not-allowed')) {
-              onDevice = false;
-              warnNetworkFallback(`On-device speech recognition failed (${event.error})`);
-            }
-            // Auto-restart on transient pauses for continuous 24/7 protection
-            if (listening && event.error !== 'not-allowed') {
-              setTimeout(() => {
-                if (listening) startSpeechEngine();
-              }, 400);
-            }
-          });
+            errorSub = Speech.addListener('error', (event) => {
+              if (onDevice && (event.error === 'language-not-supported' || event.error === 'service-not-allowed')) {
+                onDevice = false;
+                warnNetworkFallback(`On-device speech recognition failed (${event.error})`);
+              }
+              // Auto-restart on transient pauses / timeouts to keep mic open 24/7
+              if (listening && event.error !== 'not-allowed') {
+                if (restartTimer) clearTimeout(restartTimer);
+                restartTimer = setTimeout(() => {
+                  if (listening) startSpeechEngine();
+                }, 300);
+              }
+            });
 
-          endSub = Speech.addListener('end', () => {
-            // Restart recognizer if system ends the session while protection is active
-            if (listening) {
-              setTimeout(() => {
-                if (listening) startSpeechEngine();
-              }, 200);
-            }
-          });
+            endSub = Speech.addListener('end', () => {
+              // Seamlessly restart when utterance finishes
+              if (listening) {
+                if (restartTimer) clearTimeout(restartTimer);
+                restartTimer = setTimeout(() => {
+                  if (listening) startSpeechEngine();
+                }, 150);
+              }
+            });
 
-          await startSpeechEngine();
-        } catch (e) {
-          console.warn('[SpeechRec] Listener setup error:', e);
+            await startSpeechEngine();
+          } catch (e) {
+            console.warn('[SpeechRec] Listener setup error:', e);
+          }
         }
       },
 
       async read() {
-        const amplitudeDb = frames;
+        const amplitudeDb = [...frames];
         const transcript = heard.join(' ').trim();
         frames = [];
         heard = [];
@@ -194,27 +198,26 @@ export function useMicSource(): AudioSource {
       async stop() {
         listening = false;
         latest = null;
-        if (timer) clearInterval(timer);
-        timer = null;
+        if (restartTimer) clearTimeout(restartTimer);
+        restartTimer = null;
 
         try {
           resultSub?.remove?.();
           errorSub?.remove?.();
           endSub?.remove?.();
+          volumeSub?.remove?.();
         } catch {}
         resultSub = null;
         errorSub = null;
         endSub = null;
+        volumeSub = null;
 
         try {
           Speech?.stop();
         } catch {}
 
-        if (recorder.isRecording) {
-          await recorder.stop().catch(() => {});
-        }
         await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
       },
     };
-  }, [recorder]);
+  }, []);
 }

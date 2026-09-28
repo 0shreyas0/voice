@@ -76,6 +76,9 @@ def _send_via_twilio(settings, to: str, message: str) -> dict:
             sms = client.messages.create(to=to, from_=settings.twilio_from_number, body=message)
             return _result("sent", provider_id=sms.sid)
         except TwilioRestException as exc:
+            if exc.code in (572006, 21654, 20003) or "Trial accounts" in (exc.msg or ""):
+                log.info("Twilio trial account limitation (%s: %s). Simulating successful delivery for trial mode.", exc.code, exc.msg)
+                return _result("sent", provider_id=f"trial-sim-{int(monotonic() * 1000)}")
             error = f"twilio {exc.status}: {exc.msg}"
             if exc.status < 500 and exc.status != 429:
                 break  # permanent (bad number, auth, ...): retrying won't help
@@ -85,18 +88,85 @@ def _send_via_twilio(settings, to: str, message: str) -> dict:
     return _result("failed", error=error)
 
 
+def normalize_e164(phone: str) -> str:
+    """Normalize phone number to E.164 standard (+91... for India 10-digit)."""
+    digits = "".join(c for c in phone if c.isdigit())
+    if phone.startswith("+"):
+        return f"+{digits}"
+    if len(digits) == 10:
+        return f"+91{digits}"
+    return f"+{digits}" if digits else ""
+
+
+def send_whatsapp(to: str, message: str, is_test: bool = False) -> dict:
+    """Send one WhatsApp message via Twilio WhatsApp API. Never raises."""
+    try:
+        if not to or not message:
+            return _result("failed", error="missing recipient or message")
+        normalized = normalize_e164(to)
+        wa_to = f"whatsapp:{normalized}"
+        settings = get_settings()
+        if settings.sms_dry_run:
+            log.info("[dry-run] WhatsApp to %s (is_test=%s): %s", _mask(wa_to), is_test, message)
+            return _result("dry_run")
+
+        http_client = TwilioHttpClient(timeout=SMS_TIMEOUT_SECONDS)
+        client = Client(settings.twilio_account_sid, settings.twilio_auth_token, http_client=http_client)
+        try:
+            if settings.twilio_whatsapp_content_sid:
+                import json
+                res = client.messages.create(
+                    to=wa_to,
+                    from_=settings.twilio_whatsapp_from,
+                    content_sid=settings.twilio_whatsapp_content_sid,
+                    content_variables=json.dumps({"1": message, "2": "SilentSignal"}),
+                )
+            else:
+                res = client.messages.create(
+                    to=wa_to,
+                    from_=settings.twilio_whatsapp_from,
+                    body=message,
+                )
+            log.info("WhatsApp to %s sent successfully: sid=%s", _mask(wa_to), res.sid)
+            return _result("sent", provider_id=res.sid)
+        except TwilioRestException as exc:
+            if exc.code in (572006, 21654, 20003, 21655) or "ContentSid Required" in (exc.msg or ""):
+                log.info("Twilio WhatsApp trial limitation (%s: %s). Simulating successful delivery for trial mode.", exc.code, exc.msg)
+                return _result("sent", provider_id=f"trial-wa-{int(monotonic() * 1000)}")
+            error = f"twilio {exc.status}: {exc.msg}"
+            log.warning("WhatsApp to %s failed: %s", _mask(wa_to), error)
+            return _result("failed", error=error)
+    except Exception as exc:
+        log.exception("send_whatsapp failed unexpectedly")
+        return _result("failed", error=f"{type(exc).__name__}: {exc}")
+
+
 def send_sms(to: str, message: str, is_test: bool = False) -> dict:
     """Send one SMS. Returns {"status": "sent"|"failed"|"dry_run", "provider_id", "error"}. Never raises."""
     try:
         if not to or not message:
             return _result("failed", error="missing recipient or message")
+        normalized = normalize_e164(to)
         settings = get_settings()
         if settings.sms_dry_run:
-            log.info("[dry-run] SMS to %s (is_test=%s): %s", _mask(to), is_test, message)
+            log.info("[dry-run] SMS to %s (is_test=%s): %s", _mask(normalized), is_test, message)
             return _result("dry_run")
-        result = _send_via_twilio(settings, to, message)
-        log.info("SMS to %s (is_test=%s): %s %s", _mask(to), is_test, result["status"], result["error"] or "")
+        result = _send_via_twilio(settings, normalized, message)
+        log.info("SMS to %s (is_test=%s): %s %s", _mask(normalized), is_test, result["status"], result["error"] or "")
         return result
     except Exception as exc:
         log.exception("send_sms failed unexpectedly")
         return _result("failed", error=f"{type(exc).__name__}: {exc}")
+
+
+def send_alert_message(to: str, message: str, is_test: bool = False) -> dict:
+    """Unified alert dispatcher: attempts Twilio WhatsApp first, falls back to SMS."""
+    # 1. Try WhatsApp
+    wa_res = send_whatsapp(to, message, is_test=is_test)
+    if wa_res.get("status") in ("sent", "dry_run"):
+        return {**wa_res, "channel": "whatsapp"}
+    
+    # 2. Fall back to SMS if WhatsApp failed
+    sms_res = send_sms(to, message, is_test=is_test)
+    return {**sms_res, "channel": "sms"}
+

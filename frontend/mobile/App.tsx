@@ -22,6 +22,7 @@ import { SetupFormScreen } from './src/screens/SetupFormScreen';
 import { clearStoredSession, loadStoredSession, saveStoredSession } from './src/storage';
 import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
 import { AlertHistoryScreen } from './src/screens/AlertHistoryScreen';
+import { CodewordScreen } from './src/screens/CodewordScreen';
 import { ContactsScreen } from './src/screens/ContactsScreen';
 import { TabShell, type AppTab } from './src/TabShell';
 
@@ -133,10 +134,12 @@ function AppContent({
         <SessionScreen
           api={api}
           user={user}
-          onEditSetup={() => setActiveTab('setup')}
+          onEditSetup={() => setActiveTab('codeword')}
           onSignOut={signOut}
         />
       );
+    } else if (activeTab === 'codeword') {
+      tabContent = <CodewordScreen api={api} user={user} />;
     } else if (activeTab === 'circle') {
       tabContent = <ContactsScreen api={api} />;
     } else if (activeTab === 'history') {

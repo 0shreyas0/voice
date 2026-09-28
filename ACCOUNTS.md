@@ -22,7 +22,7 @@ Used for the **Admin & Security Operations Dashboard** ([http://localhost:5174](
 | Role | Email | Password | Access Level & Permissions |
 |---|---|---|---|
 | **Operator** | `operator@silentsignal.dev` | `operator-password-123` | • View real-time alert triage queue<br>• Claim & assign distress incidents<br>• Acknowledge & resolve active alerts<br>• Add incident review notes |
-| **Admin** | `admin@silentsignal.dev` | `admin-password-123` | • All Operator permissions<br>• Configure automated routing rules<br>• Set escalation timeout thresholds<br>• Access daily analytics & system health |
+| **Admin** | `admin@silentsignal.dev` | `` | • All Operator permissions<br>• Configure automated routing rules<br>• Set escalation timeout thresholds<br>• Access daily analytics & system health |
 | **Super Admin** | `super@silentsignal.dev` | `super-password-123` | • Full system access<br>• Manage admin & operator accounts<br>• View complete immutable audit logs<br>• System-wide policy management |
 
 ---
