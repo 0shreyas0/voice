@@ -268,7 +268,7 @@ The mobile app needs HTTP access to the Onboarding Agent. `agents/server.py` (Fa
 
 | App | Path | Stack | Talks to |
 |---|---|---|---|
-| User web | `frontend/web-user` | Next.js + React + TypeScript, port 5173, `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) | §2.1 auth, contacts, config, alerts, status only (M5/M6/M8) |
+| User web | `frontend/web-user` | Next.js + React + TypeScript, port 5173, `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) | §2.1 auth, contacts, config, alerts, status (M5/M6/M8); `/beacon` (Beacon Link demo and replay) uses §2.4 |
 | Admin web | `frontend/web-admin` | Next.js + React + TypeScript, port 5174, `NEXT_PUBLIC_ADMIN_API_URL` (default `http://localhost:8001`) | §6 |
 | Mobile | `frontend/mobile` | Expo (TypeScript), runs in Expo Go and in the browser (`npx expo start --web`, 8081), `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_AGENTS_URL` | §2.1 auth/config/status, §2.2 detection + resolve, §7 agents |
 

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { api, ApiError, errorMessage, type AlertDetail } from '@/api';
+import BeaconChain from '@/components/beacon/BeaconChain';
 import { ResolutionChip, TestChip } from '@/components/domain/AlertChips';
 import ConfidenceChart from '@/components/domain/ConfidenceChart';
 import DispatchLog from '@/components/domain/DispatchLog';
@@ -131,6 +132,8 @@ export default function AlertDetailPage() {
 
         <ConfidenceChart breakdown={alert.confidence_breakdown} />
       </div>
+
+      <BeaconChain breakdown={alert.confidence_breakdown} />
 
       <Card as="section" aria-labelledby="dispatch-title">
         <CardHeader titleId="dispatch-title" eyebrow="Dispatch log" title="Who was notified" />

@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { redirect, usePathname } from 'next/navigation';
 import NextLink from 'next/link';
-import { History, House, LogOut, Users } from 'lucide-react';
+import { History, House, LogOut, RadioTower, Users } from 'lucide-react';
 import { api } from '@/api';
 import { useAuth } from '@/auth';
 import BrandMark from '@/components/domain/BrandMark';
@@ -17,6 +17,7 @@ const NAV = [
   { href: '/', label: 'Home', short: 'Home', icon: House },
   { href: '/alerts', label: 'Alerts', short: 'Alerts', icon: History },
   { href: '/contacts', label: 'Contacts', short: 'Contacts', icon: Users },
+  { href: '/beacon', label: 'Beacon Link', short: 'Beacon', icon: RadioTower },
   { href: '/history', label: 'History', short: 'History', icon: History },
 ];
 
@@ -130,7 +131,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile bottom nav */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-hairline bg-surface lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-hairline bg-surface lg:hidden">
         {NAV.map(({ href, short, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (

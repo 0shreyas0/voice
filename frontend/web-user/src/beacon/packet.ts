@@ -77,3 +77,10 @@ export function fromBase64(text: string): Uint8Array {
   for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
   return out;
 }
+
+export function withHopCount(packet: Uint8Array, hopCount: number): Uint8Array {
+  if (!Number.isInteger(hopCount) || hopCount < 0 || hopCount > 255) throw new PacketError('hop_count must be 0..255');
+  const out = packet.slice();
+  out[23] = hopCount;
+  return out;
+}

@@ -76,6 +76,8 @@ export interface ConfidenceBreakdown {
   threshold?: number;
   sensitivity_level?: string;
   indicators?: string[];
+  source?: string;
+  beacon?: BeaconInfo;
   [key: string]: unknown;
 }
 
@@ -127,6 +129,37 @@ export interface ProtectionStatus {
   sensitivity_level: SensitivityLevel;
   pending_alert: PendingAlert | null;
   active_alert_id: string | null;
+}
+
+export interface BeaconRelayHop {
+  relay: string;
+  seen_at: string | null;
+  lat: number | null;
+  lng: number | null;
+}
+
+export interface BeaconInfo {
+  hop_count: number;
+  relay_path: BeaconRelayHop[];
+  packet_created_at: string;
+  received_at: string;
+  battery?: number | null;
+}
+
+export interface BeaconRelayResponse {
+  accepted: boolean;
+  duplicate: boolean;
+  reason: string;
+  alert_event_id: string | null;
+}
+
+export interface BeaconDelivery {
+  msg_id: string;
+  packet_type: 'sos' | 'cancel';
+  hop_count: number;
+  relay_path: BeaconRelayHop[];
+  packet_created_at: string;
+  received_at: string;
 }
 
 // ---------- Session (token kept in localStorage) ----------
@@ -317,4 +350,13 @@ export const api = {
     request<Alert>('POST', `/api/alerts/${id(alertId)}/resolve`, { body: { resolution, resolution_method } }),
   sendTestAlert: (contactId: string) =>
     request<TestAlertResponse>('POST', '/api/test-alert', { body: { contact_id: contactId } }),
+
+  beaconPublicKey: () => request<{ public_key: string; version: number }>('GET', '/api/beacon/public-key', { auth: false }),
+  registerBeaconDevice: (deviceId: string, publicKey: string) =>
+    request<{ device_id: string; public_key: string }>('POST', '/api/beacon/devices', {
+      body: { device_id: deviceId, public_key: publicKey },
+    }),
+  relayBeacon: (packetB64: string, relayPath: BeaconRelayHop[]) =>
+    request<BeaconRelayResponse>('POST', '/api/beacon/relay', { body: { packet_b64: packetB64, relay_path: relayPath } }),
+  alertBeacon: (alertId: string) => request<BeaconDelivery[]>('GET', `/api/alerts/${id(alertId)}/beacon`),
 };

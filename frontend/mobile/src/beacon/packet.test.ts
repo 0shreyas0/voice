@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  DEFAULT_TTL, HEADER_BYTES, MAX_PACKET_BYTES, PacketError, decodePacket, encodePacket, fromBase64, toBase64, toHex,
+  DEFAULT_TTL, HEADER_BYTES, MAX_PACKET_BYTES, PacketError, decodePacket, encodePacket, fromBase64, toBase64, toHex, withHopCount,
   type PacketHeader,
 } from './packet';
 
@@ -46,6 +46,17 @@ describe('beacon packet', () => {
     const badType = bytes.slice();
     badType[1] = 7;
     assert.throws(() => decodePacket(badType), PacketError);
+  });
+
+  it('sets hop_count on a copy without touching anything else', () => {
+    const original = encodePacket(header, new Uint8Array([1, 2, 3]));
+    const bumped = withHopCount(original, 4);
+    assert.equal(bumped[23], 4);
+    assert.equal(original[23], 2);
+    assert.deepEqual(bumped.slice(0, 23), original.slice(0, 23));
+    assert.deepEqual(bumped.slice(24), original.slice(24));
+    assert.throws(() => withHopCount(original, 256), PacketError);
+    assert.throws(() => withHopCount(original, -1), PacketError);
   });
 
   it('base64 and hex helpers are exact', () => {

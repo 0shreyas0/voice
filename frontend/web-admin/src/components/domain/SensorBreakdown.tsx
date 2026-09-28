@@ -19,6 +19,8 @@ const KNOWN = new Set([
   'indicators',
   'min_indicators',
   'reason',
+  'source',
+  'beacon',
 ]);
 
 function SignalRow({

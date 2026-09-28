@@ -7,6 +7,7 @@ import { api, ApiError, errorMessage, type AdminAlertDetail } from '../../../../
 import { useAuth } from '../../../../auth';
 import { AuditTimeline } from '../../../../components/domain/AuditTimeline';
 import { SeverityBadge, StatusBadge, TestChip } from '../../../../components/domain/Badges';
+import { BeaconChain } from '../../../../components/domain/BeaconChain';
 import { IncidentActions } from '../../../../components/domain/IncidentActions';
 import { SensorBreakdown } from '../../../../components/domain/SensorBreakdown';
 import { Facts } from '../../../../components/ui/Facts';
@@ -113,6 +114,8 @@ export default function IncidentPage() {
               <Caption>No location was sent with this alert.</Caption>
             )}
           </Panel>
+
+          <BeaconChain breakdown={alert.confidence_breakdown} />
 
           <Panel title="Sensor & confidence breakdown" titleId="signals-title">
             <SensorBreakdown breakdown={alert.confidence_breakdown} />
