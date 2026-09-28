@@ -132,7 +132,10 @@ export function useMicSource(): AudioSource {
                 // event.value is typically between -2 and 10 dB
                 const normalizedDb = Math.max(-100, Math.min(0, (event.value - 2) * 8 - 40));
                 frames.push(normalizedDb);
-                latest = normalizedDb;
+                // The detection thresholds are tuned to normalizedDb, but its 8 dB per unit is too coarse
+                // to draw with: ordinary speech lands at the top of the range and the wave flat-tops. The
+                // UI level spreads the same reading over the wave's -62..-18 dBFS range instead.
+                latest = Math.max(-70, Math.min(-5, event.value * 5 - 55));
               }
             });
 
