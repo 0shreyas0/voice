@@ -13,6 +13,12 @@ existed; alerts are SMS-only), the **Liaison contact-reply follow-up** (`escalat
 and unused config (`MCP_OAUTH_*`, `EMERGENCY_SERVICES_WEBHOOK_URL`, `FCM_SERVER_KEY`). The spec in
 `MASTER_PROMPT.md` still describes them; this file and the code are authoritative.
 
+## Beacon Link decisions (user decision, 2026-09-28)
+
+- Test alerts are normally never published to the queue. **Exception:** Beacon Link demo alerts (`confidence_breakdown.source == "beacon_link"` and `is_test = true`) are published with `is_test = "true"`, so the admin chain view can be demoed. Admin already hides test alerts by default.
+- Beacon Link alerts never call an LLM: the Liaison and Review agents are skipped; contacts get the deterministic fallback template (or the `[TEST] Beacon Link demo` template).
+- The fallback SMS path only sends to contacts with `is_verified = true` (it previously sent to every contact).
+
 ---
 
 ## 0. Environment & Conventions
@@ -135,7 +141,24 @@ Objects:
 
 Countdown expiry (`alert_trigger.on_countdown_expired`): re-read the alert; if resolved → stop. Else dispatch:
 if `LIAISON_ENABLED`, call `agents.liaison_agent.run_liaison(alert_event_id)` guarded by try/except + an overall deadline;
-then **every contact still lacking a dispatch row gets the fallback template** via the same dispatch service. Set `ss:active_alert`.
+then **every verified contact still lacking a dispatch row gets the fallback template** via the same dispatch service. Set `ss:active_alert`.
+
+### 2.4 Owner: AGENT-DETECTION (`routes/beacon.py`): Beacon Link
+
+Spec: `docs/superpowers/specs/2026-09-28-beacon-link-design.md`. All four endpoints return **503** when `BEACON_PRIVATE_KEY` is missing or not a base64 32-byte X25519 key.
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/beacon/public-key` | none | none | `{public_key (base64 X25519), version: 1}` |
+| POST | `/api/beacon/devices` | user | `{device_id (8..64 chars), public_key (base64, 32-byte Ed25519)}` | 201 `{device_id, public_key}`. Same user re-registering replaces the key. 409 if the device belongs to another user. 422 bad key |
+| POST | `/api/beacon/relay` | any signed-in user | `{packet_b64 (≤1024), relay_path: [{relay, seen_at, lat?, lng?}] (≤256 entries)}`. `relay_path` is untrusted display data: never rejected, only cleaned (non-objects dropped, bad values set to null, relay ids cut to 16 chars) and truncated to 16 hops | 200 `{accepted, duplicate, reason, alert_event_id}` |
+| GET | `/api/alerts/{id}/beacon` | owner | none | `[{msg_id, packet_type, hop_count, relay_path, packet_created_at, received_at}]`. 404 if missing or not owned |
+
+Relay `reason` values: `ok`, `malformed` (also: missing, empty, non-string or over-64-char `aid`), `busy` (a test packet while the user already has a pending or active alert: nothing is changed), `unknown_device`, `device_mismatch`, `bad_signature`, `header_mismatch`, `hop_limit`, `expired` (older than 1800 s or more than 300 s in the future), `replay` (returned with `accepted: true, duplicate: true`), `rate_limited` (10 accepted packets per device per minute), `already_dispatched` (cancel after the alert went out), `cancelled_before_delivery` (SOS whose cancel arrived first).
+
+Relay flow: decrypt, `check_beacon_packet`, insert `beacon_deliveries` (unique `msg_id`: the single winner of concurrent uploads), rate limit the winner only (limited → row deleted), then under a per-`(user, aid)` lock (striped in-process locks) find or start the alert; if starting fails the row is deleted so a later upload can retry. For a new SOS: `fuse(beacon_signals(payload))` with `confidence_breakdown.source = "beacon_link"` and `confidence_breakdown.beacon = {hop_count, relay_path, packet_created_at, received_at, battery}` → `handle_trigger(..., is_test=payload.test)` → `resolve(..., "confirmed", "beacon_link")` (dispatch now). Relay coordinates are stored rounded to 2 decimals.
+
+Packet (big-endian): `version (1) | type (1: 1 sos, 2 cancel) | msg_id (16) | created_at (4, unix s) | ttl (1) | hop_count (1) | sealed box`. Sealed box (libsodium `crypto_box_seal`) to the backend key holds compact JSON `{v, t, mid, ca, dev, uid, aid, r?, lat, lng, acc, fix, bat, test}` followed by a 64-byte Ed25519 signature over that JSON. Max packet 512 bytes. Cross-language vectors: `fixtures/beacon_vectors.json` (test keys only).
 
 ---
 
@@ -157,6 +180,10 @@ then **every contact still lacking a dispatch row gets the fallback template** v
 | `review_alert(alert_event_id: str) -> str \| None` | `agents/review_agent.py` (AI-LAYER) | Fetch context via internal API, single completion, `PUT /api/internal/alerts/{id}/summary`. |
 | `route(alert_record: dict, routing_rules: list[dict], context: dict) -> dict` | `admin_backend/services/routing_engine.py` (ADMIN) | Pure. `context = {"now": datetime, "operators": [{"id", "email", "active_assignments"}]}`. Returns `{"action": "assign"\|"escalate"\|"none", "operator_id"?, "rule_id"?, "reason"}`. |
 | `record_audit(conn, actor_id, action, target_type, target_id, details) -> None` | `admin_backend/services/audit_service.py` (ADMIN) | Same transaction as the write it records. |
+| `parse_packet(raw) -> (header, ciphertext)`, `open_packet(ciphertext, backend_private_key) -> (payload_bytes, signature)`, `read_payload(payload_bytes) -> dict` | `user_backend/services/beacon.py` (DETECTION) | Pure. Raise `PacketError` on anything malformed or undecryptable. |
+| `check_beacon_packet(header, payload, payload_bytes, signature, device, now, seen_before) -> {"accept", "reason"}` | same | Pure. `device` = `{"user_id", "public_key": bytes}` or `None`. Checks in order: unknown_device, device_mismatch, bad_signature, header_mismatch, hop_limit, expired, replay. Rate limiting is applied by the route after `ok`. |
+| `beacon_signals(payload)`, `payload_location(payload)`, `coarse_relay_path(hops)` | same | Pure. Signals map `r` to `codeword_used` / `manual_trigger`; bad coordinates become `(None, None)`; relay coordinates rounded to 2 decimals. |
+| `alert_trigger.is_beacon(alert) -> bool`; `handle_trigger(..., is_test=False)` | `user_backend/services/alert_trigger.py` (DETECTION) | Beacon alerts skip the Liaison and Review agents; beacon test alerts are published and use the `[TEST] Beacon Link demo` template. |
 
 `TEST_ALERT_TEMPLATE = "[TEST] This is a test alert from {user_name}'s SilentSignal app. No action needed."`
 — hard-coded in `user_backend/routes/dispatch.py` **and** `mcp_server/mcp_server.py`.
@@ -172,6 +199,7 @@ then **every contact still lacking a dispatch row gets the fallback template** v
 | `ss:active_alert:{user_id}` | alert_event_id, `EX 3600`; set after dispatch, deleted on resolve | DETECTION → USER-BACKEND |
 | `ss:baseline:{user_id}` | JSON `compute_baseline()` result, `EX 7200`; set on session start with a calibration, deleted on session stop | DETECTION |
 | `ss:llm_circuit:*` | circuit-breaker state | AI-LAYER |
+| `ss:beacon_rate:{device_id}` | accepted-packet counter, `INCR`, `EX 60` on first increment | DETECTION (`routes/beacon.py`) |
 
 ---
 
@@ -254,7 +282,7 @@ Collision checks are **never** re-implemented client-side — show the API's `de
 |---|---|
 | `docker-compose.yml`, `.env*`, `requirements.txt`, `pytest.ini`, `*/config.py`, `user_backend/db/`, `admin_backend/db/`, `scripts/verify_stores.py`, `CONTRACTS.md` | Orchestrator (AGENT-FOUNDATIONS) |
 | `user_backend/main.py`, `user_backend/auth.py`, `user_backend/repo.py`, `user_backend/routes/{auth,contacts,config,alerts,status,internal}.py`, `user_backend/services/collision_check.py`, `tests/user_backend/` | AGENT-USER-BACKEND |
-| `user_backend/services/{fusion_engine,audio_features,phrase_match,sms_dispatch,alert_queue_producer,alert_trigger}.py`, `user_backend/routes/{detection,dispatch}.py`, `fixtures/fusion_engine_cases.json`, `scripts/throwaway_consumer.py`, `tests/detection/` (+ registering its two routers in `user_backend/main.py`) | AGENT-DETECTION |
+| `user_backend/services/{fusion_engine,audio_features,phrase_match,sms_dispatch,alert_queue_producer,alert_trigger}.py`, `user_backend/routes/{detection,dispatch}.py`, `fixtures/fusion_engine_cases.json`, `scripts/throwaway_consumer.py`, `tests/detection/` (+ registering its two routers in `user_backend/main.py`), Beacon Link: `user_backend/services/beacon.py`, `user_backend/routes/beacon.py`, `fixtures/beacon_vectors.json`, `scripts/gen_beacon_key.py`, `tests/beacon/` | AGENT-DETECTION |
 | `agents/`, `tests/agents/` | AGENT-AI-LAYER |
 | `mcp_server/`, `tests/mcp_server/` | AGENT-MCP |
 | `admin_backend/` (except `db/`, `config.py`), `fixtures/routing_engine_cases.json`, `tests/admin_backend/` | AGENT-ADMIN-BACKEND |

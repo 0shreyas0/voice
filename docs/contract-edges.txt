@@ -1,0 +1,32 @@
+# u_path v_path TAG note   (u depends on v; R REST, Q queue, K Redis key, P packet format, F fixture)
+frontend/mobile/src/api/client.ts user_backend/routes/auth.py R /api/auth/*
+frontend/mobile/src/api/client.ts user_backend/routes/contacts.py R /api/contacts
+frontend/mobile/src/api/client.ts user_backend/routes/config.py R /api/config/*
+frontend/mobile/src/api/client.ts user_backend/routes/status.py R /api/status
+frontend/mobile/src/api/client.ts user_backend/routes/alerts.py R /api/alerts
+frontend/mobile/src/api/client.ts user_backend/routes/detection.py R /api/detection/*
+frontend/mobile/src/api/client.ts user_backend/routes/dispatch.py R /api/alerts/{id}/resolve, /api/test-alert
+frontend/mobile/src/api/client.ts agents/server.py R /agents/onboarding/chat
+frontend/web-user/src/api.ts user_backend/routes/auth.py R /api/auth/*
+frontend/web-user/src/api.ts user_backend/routes/contacts.py R /api/contacts
+frontend/web-user/src/api.ts user_backend/routes/config.py R /api/config/*
+frontend/web-user/src/api.ts user_backend/routes/alerts.py R /api/alerts
+frontend/web-user/src/api.ts user_backend/routes/status.py R /api/status
+frontend/web-admin/src/api.ts admin_backend/routes/alerts.py R /admin/alerts
+frontend/web-admin/src/api.ts admin_backend/routes/auth.py R /admin/auth/*
+admin_backend/services/alert_queue_consumer.py user_backend/services/alert_queue_producer.py Q stream fields, CONTRACTS section 5
+agents/backend_client.py user_backend/routes/internal.py R /api/internal/*
+agents/backend_client.py user_backend/routes/dispatch.py R /api/alerts/{id}/dispatch
+mcp_server/backend_client.py user_backend/routes/alerts.py R /api/alerts
+mcp_server/backend_client.py user_backend/routes/contacts.py R /api/contacts
+user_backend/routes/status.py user_backend/services/alert_trigger.py K ss:pending_alert, ss:active_alert
+fixtures/fusion_engine_cases.json user_backend/services/fusion_engine.py F fixture cases encode fuse() behaviour
+fixtures/routing_engine_cases.json admin_backend/services/routing_engine.py F fixture cases encode route() behaviour
+user_backend/services/beacon.py frontend/mobile/src/beacon/packet.ts P wire layout and payload keys
+frontend/mobile/src/beacon/packet.ts user_backend/services/beacon.py P wire layout and payload keys
+user_backend/services/beacon.py frontend/mobile/src/beacon/crypto.ts P sealed box and Ed25519 signature layout
+frontend/web-user/src/beacon/packet.ts frontend/mobile/src/beacon/packet.ts P verbatim copy
+frontend/web-user/src/beacon/crypto.ts frontend/mobile/src/beacon/crypto.ts P verbatim copy
+fixtures/beacon_vectors.json frontend/mobile/src/beacon/testVectors.ts F generated test vectors
+user_backend/routes/beacon.py user_backend/services/alert_trigger.py K ss:pending_alert via handle_trigger
+admin_backend/services/alert_queue_consumer.py user_backend/routes/beacon.py Q confidence_breakdown.beacon and is_test demo alerts

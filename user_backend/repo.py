@@ -341,3 +341,88 @@ def list_dispatches(alert_event_id) -> list[dict]:
             """,
             (alert_event_id,),
         ).fetchall()
+
+
+# ── beacon link ──────────────────────────────────────────────────
+
+DELIVERY_COLUMNS = ("id, msg_id, packet_type, user_id, client_alert_id, alert_event_id, device_id, hop_count, "
+                    "relay_path, packet_created_at, received_at")
+
+
+def upsert_device_key(user_id, device_id: str, public_key: str) -> dict | None:
+    with get_conn() as conn:
+        return conn.execute(
+            """
+            INSERT INTO device_keys (user_id, device_id, public_key) VALUES (%s, %s, %s)
+            ON CONFLICT (device_id) DO UPDATE SET public_key = EXCLUDED.public_key
+            WHERE device_keys.user_id = EXCLUDED.user_id
+            RETURNING user_id, device_id, public_key, created_at
+            """,
+            (user_id, device_id, public_key),
+        ).fetchone()
+
+
+def get_device_key(device_id: str) -> dict | None:
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT user_id, device_id, public_key FROM device_keys WHERE device_id = %s", (device_id,)
+        ).fetchone()
+
+
+def create_beacon_delivery(*, msg_id: str, packet_type: str, user_id, client_alert_id: str, device_id: str,
+                           hop_count: int, relay_path: list, packet_created_at) -> dict | None:
+    with get_conn() as conn:
+        return conn.execute(
+            f"""
+            INSERT INTO beacon_deliveries
+                (msg_id, packet_type, user_id, client_alert_id, device_id, hop_count, relay_path, packet_created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (msg_id) DO NOTHING
+            RETURNING {DELIVERY_COLUMNS}
+            """,
+            (msg_id, packet_type, user_id, client_alert_id, device_id, hop_count, Jsonb(relay_path), packet_created_at),
+        ).fetchone()
+
+
+def delete_beacon_delivery(delivery_id) -> None:
+    with get_conn() as conn:
+        conn.execute("DELETE FROM beacon_deliveries WHERE id = %s", (delivery_id,))
+
+
+def set_beacon_delivery_alert(delivery_id, alert_event_id) -> None:
+    with get_conn() as conn:
+        conn.execute("UPDATE beacon_deliveries SET alert_event_id = %s WHERE id = %s", (alert_event_id, delivery_id))
+
+
+def find_beacon_alert_id(user_id, client_alert_id: str):
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT alert_event_id FROM beacon_deliveries
+            WHERE user_id = %s AND client_alert_id = %s AND alert_event_id IS NOT NULL
+            ORDER BY received_at LIMIT 1
+            """,
+            (user_id, client_alert_id),
+        ).fetchone()
+    return row["alert_event_id"] if row else None
+
+
+def beacon_cancel_seen(user_id, client_alert_id: str) -> bool:
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT 1 FROM beacon_deliveries WHERE user_id = %s AND client_alert_id = %s AND packet_type = 'cancel'",
+            (user_id, client_alert_id),
+        ).fetchone() is not None
+
+
+def beacon_msg_seen(msg_id: str) -> bool:
+    with get_conn() as conn:
+        return conn.execute("SELECT 1 FROM beacon_deliveries WHERE msg_id = %s", (msg_id,)).fetchone() is not None
+
+
+def list_beacon_deliveries(alert_event_id) -> list[dict]:
+    with get_conn() as conn:
+        return conn.execute(
+            f"SELECT {DELIVERY_COLUMNS} FROM beacon_deliveries WHERE alert_event_id = %s ORDER BY received_at",
+            (alert_event_id,),
+        ).fetchall()

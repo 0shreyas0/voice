@@ -29,6 +29,7 @@ def user_with_contacts(client, make_user):
     for name in ("Priya", "Sam"):
         r = client.post("/api/contacts", headers=user["headers"], json={"name": name, "phone": unique_phone()})
         assert r.status_code == 201, r.text
+        repo.verify_contact(user["id"], r.json()["id"])
         user["contact_ids"].add(r.json()["id"])
     return user
 

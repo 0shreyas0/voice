@@ -8,6 +8,7 @@ import pytest
 import redis
 from fastapi.testclient import TestClient
 
+from user_backend import repo
 from user_backend.config import get_settings
 from user_backend.main import app
 from user_backend.services import alert_trigger
@@ -117,7 +118,9 @@ def protected_user(client, make_user):
         r = client.post("/api/contacts", headers=user["headers"],
                         json={"name": name, "phone": unique_phone(), "role": role})
         assert r.status_code == 201, r.text
-        user["contacts"].append(r.json())
+        contact = r.json()
+        repo.verify_contact(user["id"], contact["id"])
+        user["contacts"].append({**contact, "is_verified": True})
     for kind, phrase in (("codeword", CODEWORD), ("cancelword", CANCELWORD)):
         r = client.put(f"/api/config/{kind}", headers=user["headers"], json={"phrase": phrase})
         assert r.status_code == 200, r.text

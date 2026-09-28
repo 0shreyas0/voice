@@ -57,6 +57,7 @@ DISPATCH_CLAIM_TTL_SECONDS = 3600
 QUEUE_RETRY_DELAYS = (1.0, 3.0)  # background re-publish attempts after the first failure
 BACKGROUND_THREAD_NAME = "alert-trigger-bg"
 PUBLISHER_THREAD_NAME = "alert-queue-publisher"
+BEACON_TEST_TEMPLATE = "[TEST] Beacon Link demo from {user_name}. No action needed."
 
 _timers: dict[str, threading.Timer] = {}
 _lock = threading.Lock()  # guards _timers, _publisher and handle_trigger's check-then-create
@@ -82,6 +83,10 @@ def active_key(user_id) -> str:
 
 def dispatch_claim_key(alert_id) -> str:
     return f"ss:dispatch_claim:{alert_id}"
+
+
+def is_beacon(alert: dict) -> bool:
+    return (alert.get("confidence_breakdown") or {}).get("source") == "beacon_link"
 
 
 def pending_alert_id(user_id) -> str | None:
@@ -160,7 +165,7 @@ def _start_countdown(alert_id: str, delay: float) -> None:
     timer.start()
 
 
-def handle_trigger(user_id, fusion_result: dict, location=(None, None)) -> dict:
+def handle_trigger(user_id, fusion_result: dict, location=(None, None), is_test: bool = False) -> dict:
     """Start an alert for a fusion trigger, unless one is already pending/active for this user.
 
     Returns {"alert_event_id", "dispatch_at", "cancel_window_seconds", "pending_alert_id"}:
@@ -174,7 +179,8 @@ def handle_trigger(user_id, fusion_result: dict, location=(None, None)) -> dict:
             return {"alert_event_id": None, "dispatch_at": None, "cancel_window_seconds": None,
                     "pending_alert_id": existing}
         alert = repo.create_alert_event(
-            user_id, confidence_breakdown=fusion_result["confidence_breakdown"], location_lat=lat, location_lng=lng
+            user_id, confidence_breakdown=fusion_result["confidence_breakdown"], location_lat=lat, location_lng=lng,
+            is_test=is_test,
         )
         alert_id = str(alert["id"])
         dispatch_at = (alert["triggered_at"] + timedelta(seconds=window)).isoformat()
@@ -185,7 +191,8 @@ def handle_trigger(user_id, fusion_result: dict, location=(None, None)) -> dict:
         )
         _start_countdown(alert_id, window)
     log.info("alert_event_id=%s: triggered for user %s, dispatch at %s", alert_id, user_id, dispatch_at)
-    _enqueue_publish(alert, "triggered")
+    if not alert["is_test"] or is_beacon(alert):
+        _enqueue_publish(alert, "triggered")
     return {"alert_event_id": alert_id, "dispatch_at": dispatch_at, "cancel_window_seconds": window,
             "pending_alert_id": None}
 
@@ -236,10 +243,15 @@ def _run_liaison(alert_id: str) -> None:
 
 def _send_fallback_to_remaining(alert: dict) -> None:
     user = repo.get_user(alert["user_id"])
-    message = render_fallback(
-        user["name"], alert["triggered_at"], location_link(alert["location_lat"], alert["location_lng"])
-    )
+    if alert["is_test"] and is_beacon(alert):
+        message = BEACON_TEST_TEMPLATE.format(user_name=user["name"])
+    else:
+        message = render_fallback(
+            user["name"], alert["triggered_at"], location_link(alert["location_lat"], alert["location_lng"])
+        )
     for contact in repo.list_contacts(alert["user_id"]):
+        if not contact["is_verified"]:
+            continue
         current = repo.get_alert_event(alert["id"])
         if current["resolution"] == "cancelled":
             log.info("alert_event_id=%s: cancelled during dispatch; stopping", alert["id"])
@@ -266,7 +278,7 @@ def _dispatch_alert(alert_id: str) -> None:
     if not get_redis().set(dispatch_claim_key(alert_id), _CLAIM_OWNER, nx=True, ex=DISPATCH_CLAIM_TTL_SECONDS):
         log.info("alert_event_id=%s: dispatch already claimed elsewhere; skipping", alert_id)
         return
-    if get_settings().liaison_enabled:
+    if get_settings().liaison_enabled and not is_beacon(alert):
         _run_liaison(alert_id)
     _send_fallback_to_remaining(alert)
 
@@ -283,7 +295,7 @@ def _dispatch_then_review(alert_id: str) -> None:
         _dispatch_alert(alert_id)
     except Exception:
         log.exception("alert_event_id=%s: dispatch after confirmation failed", alert_id)
-    if get_settings().review_enabled:
+    if get_settings().review_enabled and not is_beacon(repo.get_alert_event(alert_id) or {}):
         _review(alert_id)
 
 
@@ -302,11 +314,11 @@ def resolve(alert_id, resolution: str, resolution_method: str | None = None) -> 
         timer.cancel()
     _clear_keys(alert["user_id"], alert_id)
     log.info("alert_event_id=%s: resolved %s (%s)", alert_id, resolution, resolution_method)
-    if not alert["is_test"]:  # test alerts are never published
+    if not alert["is_test"] or is_beacon(alert):  # test alerts are never published, except Beacon Link demos
         _enqueue_publish(alert, "resolved")
     if resolution == "confirmed" and timer is not None:
         _background(_dispatch_then_review, alert_id)  # confirmed during countdown: send now
-    elif get_settings().review_enabled:
+    elif get_settings().review_enabled and not is_beacon(alert):
         _background(_review, alert_id)
     return alert
 

@@ -4,6 +4,7 @@
 --   * alert_events.resolution_method (Incident Review input in §5.4 uses it)
 --   * alert_dispatches.contact_id nullable + ON DELETE SET NULL (deleting a contact keeps dispatch history)
 --   * sessions.scope ('full' | 'read') — read-only tokens provisioned at DB level (§5.2)
+--   * device_keys, beacon_deliveries: Beacon Link (docs/superpowers/specs/2026-09-28-beacon-link-design.md)
 
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -83,3 +84,28 @@ CREATE INDEX IF NOT EXISTS idx_contacts_user ON trusted_contacts(user_id, priori
 CREATE INDEX IF NOT EXISTS idx_alerts_user_time ON alert_events(user_id, triggered_at DESC);
 CREATE INDEX IF NOT EXISTS idx_dispatches_alert ON alert_dispatches(alert_event_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+
+CREATE TABLE IF NOT EXISTS device_keys (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id),
+    device_id TEXT NOT NULL UNIQUE,
+    public_key TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS beacon_deliveries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    msg_id TEXT NOT NULL UNIQUE,
+    packet_type TEXT NOT NULL CHECK (packet_type IN ('sos','cancel')),
+    user_id UUID NOT NULL REFERENCES users(id),
+    client_alert_id TEXT NOT NULL,
+    alert_event_id UUID REFERENCES alert_events(id),
+    device_id TEXT NOT NULL,
+    hop_count INT NOT NULL,
+    relay_path JSONB NOT NULL DEFAULT '[]'::jsonb,
+    packet_created_at TIMESTAMPTZ NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_beacon_client_alert ON beacon_deliveries(user_id, client_alert_id);
+CREATE INDEX IF NOT EXISTS idx_beacon_alert ON beacon_deliveries(alert_event_id);

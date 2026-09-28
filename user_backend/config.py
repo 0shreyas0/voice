@@ -42,6 +42,7 @@ class Settings:
     gemini_model: str
     gemini_liaison_model: str
     cors_origins: list[str]
+    beacon_private_key: str
 
 
 def get_settings() -> Settings:
@@ -77,4 +78,5 @@ def get_settings() -> Settings:
         # The Liaison must answer inside a hard 3s window, so it gets a fast model.
         gemini_liaison_model=env("GEMINI_LIAISON_MODEL") or "gemini-3.5-flash-lite",
         cors_origins=[o.strip() for o in env("CORS_ORIGINS", "").split(",") if o.strip()],
+        beacon_private_key=env("BEACON_PRIVATE_KEY", ""),
     )
